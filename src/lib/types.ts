@@ -1,7 +1,22 @@
 import type { TodoTask } from "./todo"
 
 export type WidgetKind =
-  "clock" | "countdown" | "note" | "quote" | "stopwatch" | "timer" | "habit" | "todo"
+  | "clock"
+  | "countdown"
+  | "note"
+  | "quote"
+  | "stopwatch"
+  | "timer"
+  | "habit"
+  | "todo"
+  | "stock"
+  | "currency"
+
+/** How far back a stock chart reaches. A day and a week are intraday, the rest are daily closes. */
+export type StockPeriod = "1d" | "1w" | "1m" | "6m" | "1y"
+
+/** How far back the currency chart reaches. Rates are daily, so a single day would be a dot. */
+export type CurrencyPeriod = "1w" | "1m" | "3m" | "6m" | "1y"
 
 export type QuoteRotation = "daily" | "open"
 
@@ -125,6 +140,26 @@ export interface TodoWidget extends WidgetBase {
   }
 }
 
+export interface StockWidget extends WidgetBase {
+  kind: "stock"
+  settings: {
+    /** Ticker as the quote source spells it, upper case (for example ANT). */
+    symbol: string
+    period: StockPeriod
+  }
+}
+
+export interface CurrencyWidget extends WidgetBase {
+  kind: "currency"
+  settings: {
+    /** What is to be sent, in Thai baht. */
+    amount: number
+    period: CurrencyPeriod
+    /** Local day (YYYY-MM-DD) the cost is compared with; the start of the chart's period when empty. */
+    since?: string | undefined
+  }
+}
+
 export type Widget =
   | ClockWidget
   | CountdownWidget
@@ -134,6 +169,8 @@ export type Widget =
   | TimerWidget
   | HabitWidget
   | TodoWidget
+  | StockWidget
+  | CurrencyWidget
 
 // Dayboard's philosophy is that the board just works: the layout is responsive, dragging is always available, and the board centers itself in the viewport.
 // The only setting left is the optional greeting name.

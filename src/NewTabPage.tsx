@@ -88,7 +88,9 @@ const ADD_MENU_KINDS: { kind: WidgetKind; label: string; hint: string }[] = [
   { kind: "note", label: "Note", hint: "Editable text on the card" },
   { kind: "todo", label: "Todo", hint: "Four tasks you check off" },
   { kind: "habit", label: "Habit", hint: "Daily marks over a week" },
-  { kind: "quote", label: "Quote", hint: "A line from your list" }
+  { kind: "quote", label: "Quote", hint: "A line from your list" },
+  { kind: "stock", label: "Stock", hint: "Share price over a period" },
+  { kind: "currency", label: "Currency", hint: "THB to CZK and what a transfer costs" }
 ]
 
 // The new tab page doubles as the extension's options page.

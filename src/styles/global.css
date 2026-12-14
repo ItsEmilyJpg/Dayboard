@@ -971,6 +971,95 @@ button.board-row__badge:active {
   font-size: clamp(2.4rem, 4vw, 3.2rem);
 }
 
+/* Stock and currency cards */
+.board-row--market {
+  block-size: 372px;
+  gap: 14px;
+}
+
+.board-row__value--price {
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.board-row__verdict {
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 550;
+  line-height: 1.3;
+  margin: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.sparkline {
+  block-size: 56px;
+  display: block;
+  inline-size: 100%;
+  margin-block-start: 4px;
+  overflow: visible;
+}
+
+.sparkline__line {
+  fill: none;
+  stroke: var(--card-accent-resolved);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.sparkline__area {
+  fill: color-mix(in srgb, var(--card-accent-resolved) 12%, transparent);
+  stroke: none;
+}
+
+.period-tabs {
+  display: flex;
+  gap: 6px;
+  margin-block-start: 10px;
+}
+
+.period-tabs__button {
+  background: transparent;
+  border: 1.5px solid var(--card-border-resolved);
+  border-radius: 999px;
+  color: var(--card-tint-resolved);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+}
+
+.period-tabs__button:hover {
+  border-color: color-mix(in srgb, var(--card-accent-resolved) 45%, var(--card-border-resolved));
+}
+
+.period-tabs__button[aria-pressed="true"] {
+  background: var(--card-accent-resolved);
+  border-color: var(--card-accent-resolved);
+  color: var(--card-bg-resolved);
+}
+
+@media (forced-colors: active) {
+  .sparkline__line {
+    stroke: CanvasText;
+  }
+
+  .sparkline__area {
+    fill: none;
+  }
+
+  .period-tabs__button[aria-pressed="true"] {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
 /* Countdown progress bar */
 .progress-bar {
   background: color-mix(in srgb, var(--card-accent-resolved) 14%, transparent);
@@ -1432,6 +1521,7 @@ button.board-row__badge:active {
 .board-row__detail,
 .board-row__value,
 .board-row__meta,
+.board-row__verdict,
 .quote-text,
 .todo-task__text {
   pointer-events: auto;

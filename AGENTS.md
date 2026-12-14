@@ -124,4 +124,4 @@ The product should feel premium, polished, quiet, and useful at a glance. The wh
 - Dropdowns should close when clicking outside them or when selecting an action.
 - Dialogs and message views should open centered in the viewport.
 - Use subtle shadows for cards, dropdowns, and dialogs; avoid broad glow effects.
-- Do not introduce analytics, network calls, or broad extension permissions.
+- Do not introduce analytics, or broad extension permissions. This fork's one exception to "no network calls" is the stock and currency cards: they read public quotes from `query1.finance.yahoo.com` (stocks) and `api.frankfurter.dev` (THB to CZK), the only two `host_permissions`, with no account, key or tracking. Every request is made from `src/lib/market.ts`, which keeps the last answer in `localStorage` for ten minutes and shows it, marked offline, when a source can't be reached. A new source is a new `host_permissions` entry and is added here.

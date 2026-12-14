@@ -8,11 +8,21 @@ import {
   localizeCountdown,
   resolveCountdown
 } from "~/lib/time"
+import {
+  CURRENCY_PERIODS,
+  PERIOD_LABELS,
+  STOCK_PERIODS,
+  isDayKey,
+  normalizeSymbol
+} from "~/lib/market"
+import { toDayKey } from "~/lib/habit"
 import { quotesToText, textToQuotes } from "~/lib/quotes"
 import { msToParts, partsToMs, type DurationParts } from "~/lib/timers"
 import type {
   CountdownRepeat,
+  CurrencyPeriod,
   QuoteRotation,
+  StockPeriod,
   Widget,
   WidgetColorPreset,
   WidgetKind
@@ -241,6 +251,27 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
     patchSettings("timer", { chime })
   }
 
+  const updateSymbol = (symbol: string) => {
+    patchSettings("stock", { symbol: normalizeSymbol(symbol) })
+  }
+
+  const updateStockPeriod = (period: string) => {
+    patchSettings("stock", { period: period as StockPeriod })
+  }
+
+  const updateAmount = (value: number) => {
+    patchSettings("currency", { amount: Number.isFinite(value) ? Math.max(0, value) : 0 })
+  }
+
+  const updateCurrencyPeriod = (period: string) => {
+    patchSettings("currency", { period: period as CurrencyPeriod })
+  }
+
+  // Clearing the day is a real choice: the cost is then compared with the start of the chart's period.
+  const updateSince = (value: string) => {
+    patchSettings("currency", { since: isDayKey(value) ? value : undefined })
+  }
+
   return (
     <div
       className="modal-backdrop"
@@ -383,6 +414,111 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
 
             {draft.kind === "clock" ? (
               <p className="form-note">Dayboard uses your system clock format automatically.</p>
+            ) : null}
+
+            {draft.kind === "stock" ? (
+              <>
+                <label className="form-label-group">
+                  <span>Ticker</span>
+                  <input
+                    autoCapitalize="characters"
+                    maxLength={12}
+                    onChange={(event) => updateSymbol(event.currentTarget.value)}
+                    pattern="[A-Za-z0-9][A-Za-z0-9.^=\-]{0,11}"
+                    required
+                    spellCheck={false}
+                    title="Letters and numbers, as Yahoo Finance spells the ticker"
+                    type="text"
+                    value={draft.settings.symbol}
+                  />
+                </label>
+                <label className="form-label-group">
+                  <span>Period</span>
+                  <select
+                    onChange={(event) => updateStockPeriod(event.currentTarget.value)}
+                    value={draft.settings.period}
+                  >
+                    {STOCK_PERIODS.map((period) => (
+                      <option key={period} value={period}>
+                        {PERIOD_LABELS[period]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="form-note">
+                  Prices come from Yahoo Finance when a tab opens. You can also switch the period on
+                  the card.
+                </p>
+              </>
+            ) : null}
+
+            {draft.kind === "currency" ? (
+              <>
+                <label className="form-label-group">
+                  <span>Amount to send (THB)</span>
+                  <input
+                    min={0}
+                    onChange={(event) => updateAmount(event.currentTarget.valueAsNumber)}
+                    onFocus={(event) => event.currentTarget.select()}
+                    step="any"
+                    type="number"
+                    value={String(draft.settings.amount)}
+                  />
+                </label>
+                <label className="form-label-group">
+                  <span>Period</span>
+                  <select
+                    onChange={(event) => updateCurrencyPeriod(event.currentTarget.value)}
+                    value={draft.settings.period}
+                  >
+                    {CURRENCY_PERIODS.map((period) => (
+                      <option key={period} value={period}>
+                        {PERIOD_LABELS[period]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="form-label-group">
+                  <span>Compare with</span>
+                  <div className="input-adorned">
+                    <input
+                      max={toDayKey(new Date())}
+                      onChange={(event) => updateSince(event.currentTarget.value)}
+                      type="date"
+                      value={draft.settings.since ?? ""}
+                    />
+                    {draft.settings.since ? (
+                      <button
+                        aria-label="Clear compare with"
+                        className="input-adorned__clear"
+                        onClick={() => updateSince("")}
+                        title="Clear"
+                        type="button"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          fill="none"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          width="14"
+                        >
+                          <path
+                            d="M6 6l12 12M18 6 6 18"
+                            stroke="currentColor"
+                            strokeLinecap="round"
+                            strokeWidth="2"
+                          />
+                        </svg>
+                      </button>
+                    ) : null}
+                  </div>
+                </label>
+                <p className="form-note">
+                  Optional. Pick the day you first looked at the price and the card says whether
+                  sending today costs more or fewer crowns than it would have then; leave it empty
+                  to compare with the start of the period. Rates come from Frankfurter.
+                </p>
+              </>
             ) : null}
 
             {draft.kind === "note" ? (

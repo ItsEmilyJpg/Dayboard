@@ -15,6 +15,8 @@ const manifest = {
   // Below that the list opened in the corner of the page, so those browsers stay on the last build that worked for them.
   minimum_chrome_version: "128",
   permissions: ["storage"],
+  // The stock and currency cards read public quotes straight from these two hosts, and nothing is sent to either beyond the ticker and the dates asked for.
+  host_permissions: ["https://query1.finance.yahoo.com/*", "https://api.frankfurter.dev/*"],
   icons: {
     16: "icon16.png",
     32: "icon32.png",

@@ -1,4 +1,5 @@
 import { randomColorPreset } from "./colors"
+import { DEFAULT_AMOUNT_THB, DEFAULT_SYMBOL } from "./market"
 import { getSystemTimeZone } from "./time"
 import { resetTimer } from "./timers"
 import {
@@ -7,6 +8,8 @@ import {
   type NoteWidget,
   type QuoteWidget,
   type HabitWidget,
+  type CurrencyWidget,
+  type StockWidget,
   type StopwatchWidget,
   type TimerWidget,
   type TodoWidget,
@@ -99,6 +102,23 @@ const createTodoWidget = (): TodoWidget => ({
   }
 })
 
+// Opens on Anthropic's listing, the one this fork was made for, over the last month.
+const createStockWidget = (): StockWidget => ({
+  ...createBase("stock", DEFAULT_SYMBOL),
+  settings: {
+    symbol: DEFAULT_SYMBOL,
+    period: "1m"
+  }
+})
+
+const createCurrencyWidget = (): CurrencyWidget => ({
+  ...createBase("currency", "THB to CZK"),
+  settings: {
+    amount: DEFAULT_AMOUNT_THB,
+    period: "6m"
+  }
+})
+
 const createTimerWidget = (): TimerWidget => ({
   ...createBase("timer", "Timer"),
   settings: {
@@ -146,6 +166,14 @@ export const widgetRegistry: {
   todo: {
     editor: {},
     createDefault: createTodoWidget
+  },
+  stock: {
+    editor: {},
+    createDefault: createStockWidget
+  },
+  currency: {
+    editor: {},
+    createDefault: createCurrencyWidget
   }
 }
 
@@ -171,6 +199,14 @@ const dialogSettings = (draft: Widget): Partial<Widget["settings"]> => {
       return { quotes: draft.settings.quotes, rotation: draft.settings.rotation }
     case "timer":
       return { durationMs: draft.settings.durationMs, chime: draft.settings.chime }
+    case "stock":
+      return { symbol: draft.settings.symbol, period: draft.settings.period }
+    case "currency":
+      return {
+        amount: draft.settings.amount,
+        period: draft.settings.period,
+        since: draft.settings.since
+      }
     default:
       return {}
   }

@@ -5,6 +5,7 @@ import {
   useState,
   type ComponentPropsWithoutRef,
   type CSSProperties,
+  type ForwardedRef,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode
@@ -23,9 +24,11 @@ import {
   resolveCountdown
 } from "~/lib/time"
 import type {
+  CurrencyWidget,
   HabitWidget,
   NoteWidget,
   QuoteWidget,
+  StockWidget,
   StopwatchWidget,
   TimerWidget,
   TodoWidget,
@@ -45,6 +48,24 @@ import {
   weekdayInitials,
   weekDays
 } from "~/lib/habit"
+import { PeriodTabs } from "~/components/PeriodTabs"
+import { Sparkline } from "~/components/Sparkline"
+import { useRemote } from "~/hooks/useRemote"
+import {
+  CURRENCY_PERIODS,
+  STOCK_PERIODS,
+  changeBetween,
+  compareTransfer,
+  currencyStartDay,
+  fetchBahtInCrowns,
+  fetchStock,
+  formatDay,
+  formatMoney,
+  formatPercent,
+  formatRate,
+  pointsFrom,
+  rateOn
+} from "~/lib/market"
 import { cleanQuotes, dailyQuoteIndex } from "~/lib/quotes"
 import {
   addTask,
@@ -721,6 +742,164 @@ const CardShell = forwardRef<HTMLElement, CardShellProps>(function CardShell(
   )
 })
 
+type ShellProps = Omit<CardShellProps, "children" | "detail" | "bodyClassName">
+
+// A chart and its period buttons need more room than the standard card has, so these two kinds are taller (see `.board-row--market`).
+const marketShell = (shell: ShellProps): ShellProps => ({
+  ...shell,
+  className: ["board-row--market", shell.className].filter(Boolean).join(" ")
+})
+
+// A card that is waiting on a quote, or was refused one, still has its frame, its title and its period buttons, so the period can be changed while it is down.
+const MarketPending = ({ message, loading }: { message: string; loading: boolean }) => (
+  <>
+    <p className="board-row__value board-row__value--countdown">
+      {loading ? "Loading…" : "Unavailable"}
+    </p>
+    <p className="board-row__meta" role="status">
+      {message}
+    </p>
+  </>
+)
+
+const upOrDown = (amount: number): string => (amount > 0 ? "▲" : amount < 0 ? "▼" : "•")
+
+// "As of 14:05" for numbers that are the last answer rather than a fresh one.
+const staleNote = (at: number): string =>
+  `offline · as of ${new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(at)}`
+
+const StockCard = ({
+  item,
+  shell,
+  cardRef,
+  onWidgetChange
+}: {
+  item: StockWidget
+  shell: ShellProps
+  cardRef: ForwardedRef<HTMLElement>
+  onWidgetChange?: WidgetChangeHandler | undefined
+}) => {
+  const { symbol, period } = item.settings
+  const remote = useRemote(`${symbol}:${period}`, () => fetchStock(symbol, period))
+
+  const tabs = (
+    <PeriodTabs
+      label={`${item.title} period`}
+      onChange={(next) => {
+        void onWidgetChange?.({ ...item, settings: { ...item.settings, period: next } })
+      }}
+      periods={STOCK_PERIODS}
+      value={period}
+    />
+  )
+
+  if (remote.status !== "ready") {
+    return (
+      <CardShell {...marketShell(shell)} detail={symbol} ref={cardRef}>
+        <MarketPending
+          loading={remote.status === "loading"}
+          message={remote.status === "error" ? remote.message : "Fetching the latest price"}
+        />
+        {tabs}
+      </CardShell>
+    )
+  }
+
+  const quote = remote.data
+  const change = changeBetween(quote.reference, quote.price)
+
+  return (
+    <CardShell {...marketShell(shell)} detail={`${symbol} · ${quote.currency}`} ref={cardRef}>
+      <p className="board-row__value board-row__value--price">
+        {formatMoney(quote.price, quote.currency)}
+      </p>
+      <p className="board-row__meta">
+        <span aria-hidden="true">{upOrDown(change.amount)}</span>
+        {formatPercent(change.ratio)}
+        <span>{formatMoney(change.amount, quote.currency)}</span>
+        {remote.stale ? <span>{staleNote(remote.at)}</span> : null}
+      </p>
+      <Sparkline label={`${symbol} price chart`} points={quote.points} />
+      {tabs}
+    </CardShell>
+  )
+}
+
+const CurrencyCard = ({
+  item,
+  shell,
+  cardRef,
+  onWidgetChange
+}: {
+  item: CurrencyWidget
+  shell: ShellProps
+  cardRef: ForwardedRef<HTMLElement>
+  onWidgetChange?: WidgetChangeHandler | undefined
+}) => {
+  const { amount, period, since } = item.settings
+  const startDay = currencyStartDay(period)
+  // The rates are fetched from the earlier of the period's start and the day compared with, so both the chart and the comparison are in one answer.
+  const from = since && since < startDay ? since : startDay
+  const remote = useRemote(from, () => fetchBahtInCrowns(from))
+
+  const tabs = (
+    <PeriodTabs
+      label={`${item.title} period`}
+      onChange={(next) => {
+        void onWidgetChange?.({ ...item, settings: { ...item.settings, period: next } })
+      }}
+      periods={CURRENCY_PERIODS}
+      value={period}
+    />
+  )
+
+  if (remote.status !== "ready") {
+    return (
+      <CardShell {...marketShell(shell)} detail="THB → CZK" ref={cardRef}>
+        <MarketPending
+          loading={remote.status === "loading"}
+          message={remote.status === "error" ? remote.message : "Fetching the latest rate"}
+        />
+        {tabs}
+      </CardShell>
+    )
+  }
+
+  const latest = remote.data[remote.data.length - 1]!
+  const earlier = rateOn(remote.data, since ?? startDay)!
+  const earlierDay = formatDay(toDayKey(new Date(earlier.t)))
+  const comparison = compareTransfer(amount, earlier.value, latest.value)
+  const rounded = Math.round(Math.abs(comparison.differenceCzk))
+
+  const verdict =
+    amount <= 0
+      ? `${formatPercent(changeBetween(earlier.value, latest.value).ratio)} since ${earlierDay}`
+      : rounded === 0
+        ? `About the same as on ${earlierDay}`
+        : comparison.differenceCzk < 0
+          ? `Sending now saves ${formatMoney(rounded, "CZK", 0)} vs. ${earlierDay}`
+          : `Sending now costs ${formatMoney(rounded, "CZK", 0)} more than on ${earlierDay}`
+
+  return (
+    <CardShell {...marketShell(shell)} detail="THB → CZK" ref={cardRef}>
+      <p className="board-row__value board-row__value--price">
+        {amount > 0 ? formatMoney(comparison.nowCzk, "CZK", 0) : `${formatRate(latest.value)} Kč`}
+      </p>
+      <p className="board-row__meta">
+        {amount > 0 ? <span>{formatMoney(amount, "THB", 0)}</span> : null}
+        <span>1 THB = {formatRate(latest.value)} CZK</span>
+        {remote.stale ? <span>{staleNote(remote.at)}</span> : null}
+      </p>
+      <p className="board-row__verdict" role="status">
+        <span aria-hidden="true">{upOrDown(comparison.differenceCzk)}</span>
+        {verdict}
+      </p>
+      <Sparkline label="THB to CZK rate chart" points={pointsFrom(remote.data, startDay)} />
+      {tabs}
+    </CardShell>
+  )
+}
+
 // What a card shows when its body threw while rendering: its own frame and title, so it can still be found, dragged, and edited or deleted from its menu, and the rest of the board carries on around it.
 export const BoardRowFallback = forwardRef<
   HTMLElement,
@@ -781,6 +960,14 @@ export const BoardRow = forwardRef<HTMLElement, BoardRowProps>(function BoardRow
         </p>
       </CardShell>
     )
+  }
+
+  if (item.kind === "stock") {
+    return <StockCard cardRef={ref} item={item} onWidgetChange={onWidgetChange} shell={shell} />
+  }
+
+  if (item.kind === "currency") {
+    return <CurrencyCard cardRef={ref} item={item} onWidgetChange={onWidgetChange} shell={shell} />
   }
 
   if (item.kind === "note") {

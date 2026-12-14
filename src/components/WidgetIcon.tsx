@@ -79,6 +79,26 @@ const ICON_PATHS: Record<WidgetKind, React.ReactNode> = {
       strokeWidth="1.7"
     />
   ),
+  stock: (
+    <path
+      d="M4 18.5 9 12l3.5 3.5L20 6.5M15 6.5h5v5"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.8"
+    />
+  ),
+  currency: (
+    <>
+      <circle cx="12" cy="12" r="8.25" stroke="currentColor" strokeWidth="1.8" />
+      <path
+        d="M9.5 8.5h5M9.5 11.5h5M12 8.5v7.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </>
+  ),
   todo: (
     <>
       <path

@@ -10,6 +10,15 @@ import {
   type Widget
 } from "./types"
 import { normalizeHistory } from "./habit"
+import {
+  CURRENCY_PERIODS,
+  DEFAULT_AMOUNT_THB,
+  DEFAULT_SYMBOL,
+  STOCK_PERIODS,
+  isDayKey,
+  isValidSymbol,
+  normalizeSymbol
+} from "./market"
 import { assumeLocalZone } from "./time"
 import { normalizeTasks } from "./todo"
 import { DEFAULT_TIMER_DURATION_MS, widgetRegistry } from "./widgets"
@@ -156,6 +165,25 @@ const normalizeWidgetSettings = (
       return { ...settings, history: normalizeHistory(settings["history"]) }
     case "todo":
       return { ...settings, tasks: normalizeTasks(settings["tasks"]) }
+    case "stock": {
+      const symbol = normalizeSymbol(text(settings["symbol"]))
+
+      return {
+        ...settings,
+        symbol: isValidSymbol(symbol) ? symbol : DEFAULT_SYMBOL,
+        period: STOCK_PERIODS.find((option) => option === settings["period"]) ?? "1m"
+      }
+    }
+    case "currency": {
+      const { since, ...rest } = settings
+
+      return {
+        ...rest,
+        amount: span(settings["amount"], DEFAULT_AMOUNT_THB),
+        period: CURRENCY_PERIODS.find((option) => option === settings["period"]) ?? "6m",
+        ...(isDayKey(since) ? { since } : {})
+      }
+    }
   }
 }
 
