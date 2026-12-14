@@ -23,6 +23,7 @@ import {
   rateOn
 } from "~/lib/market"
 import {
+  activityStats,
   attentionTotal,
   buildActivityWeeks,
   fetchGithubActivity,
@@ -30,7 +31,10 @@ import {
   fetchGitlabAttention,
   hasHostAccess,
   requestHostAccess,
-  sumCounts
+  sumCounts,
+  versusAverage,
+  type ActivityDay,
+  type ActivityStats
 } from "~/lib/sources"
 import type { ActivityWidget, AttentionWidget, CurrencyWidget, StockWidget } from "~/lib/types"
 
@@ -239,6 +243,57 @@ const AllowButton = ({ host, onClick }: { host: string; onClick: () => void }) =
 
 const gitlabSignIn = (host: string) => `https://${host}/users/sign_in`
 
+const number = (value: number, digits = 0) =>
+  new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(value)
+
+const longDay = (day: string) =>
+  new Intl.DateTimeFormat(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  }).format(new Date(`${day}T12:00:00`))
+
+// What one day came to, and how it stands against an ordinary active day.
+const ActivityDetail = ({
+  day,
+  stats,
+  isToday
+}: {
+  day: ActivityDay
+  stats: ActivityStats
+  isToday: boolean
+}) => {
+  const versus = versusAverage(day.total, stats.average)
+  const average = number(stats.average, 1)
+
+  const comparison =
+    day.total === 0
+      ? "no contributions, so left out of the average"
+      : versus.kind === "above"
+        ? `${versus.percent}% above your active-day average of ${average}`
+        : versus.kind === "below"
+          ? `${versus.percent}% below your active-day average of ${average}`
+          : versus.kind === "even"
+            ? `right on your active-day average of ${average}`
+            : ""
+
+  return (
+    <p className="activity-detail" role="status">
+      <strong>{isToday ? `Today, ${longDay(day.day)}` : longDay(day.day)}</strong>
+      {day.total > 0 ? (
+        <span>
+          {number(day.total)} contribution{day.total === 1 ? "" : "s"}
+          {day.github > 0 && day.gitlab > 0
+            ? ` (GitHub ${number(day.github)}, GitLab ${number(day.gitlab)})`
+            : ""}
+        </span>
+      ) : null}
+      {comparison ? <span>{comparison}</span> : null}
+    </p>
+  )
+}
+
 export const ActivityCard = ({
   item,
   shell,
@@ -262,6 +317,10 @@ export const ActivityCard = ({
 
   const className = ["board-row--wide", shell.className].filter(Boolean).join(" ")
 
+  // Pointing at a day shows its numbers; pressing it holds them there until it is pressed again, and today's show when nothing is held.
+  const [hovered, setHovered] = useState<string | null>(null)
+  const [pinned, setPinned] = useState<string | null>(null)
+
   if (!hasGithub && !hasGitlab) {
     return (
       <CardShell {...shell} className={className} detail="GitHub + GitLab" ref={cardRef}>
@@ -277,6 +336,10 @@ export const ActivityCard = ({
     gitlab.status === "ready" ? gitlab.data : {}
   )
   const totals = sumCounts(weeks)
+  const stats = activityStats(weeks)
+  const days = weeks.flat().filter((day): day is ActivityDay => day !== null)
+  const today = days[days.length - 1]
+  const shown = days.find((day) => day.day === (hovered ?? pinned)) ?? today
   const waiting =
     (hasGithub && github.status === "loading") || (hasGitlab && gitlab.status === "loading")
   const stale =
@@ -301,7 +364,22 @@ export const ActivityCard = ({
         {hasGithub ? <span>GitHub {new Intl.NumberFormat().format(totals.github)}</span> : null}
         {hasGitlab ? <span>GitLab {new Intl.NumberFormat().format(totals.gitlab)}</span> : null}
       </p>
-      <Heatmap weeks={weeks} />
+      <Heatmap
+        onHover={setHovered}
+        onPin={(day) => setPinned((current) => (current === day ? null : day))}
+        selected={hovered ?? pinned}
+        weeks={weeks}
+      />
+      {shown ? <ActivityDetail day={shown} isToday={shown === today} stats={stats} /> : null}
+      {stats.best ? (
+        <p className="board-row__meta">
+          <span>{number(stats.activeDays)} active days</span>
+          <span>{number(stats.average, 1)} a day on average</span>
+          <span>
+            best {number(stats.best.total)} on {longDay(stats.best.day)}
+          </span>
+        </p>
+      ) : null}
       {github.status === "error" ? (
         <p className="board-row__meta" role="status">
           GitHub: {github.message}

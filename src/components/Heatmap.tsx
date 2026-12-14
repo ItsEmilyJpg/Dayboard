@@ -38,7 +38,18 @@ const dayLabel = (day: ActivityDay): string => {
 
 // A year of days as a grid of squares, a column to a week, shaded by how much happened: the accent of the card at four strengths over a faint empty square.
 // It is drawn as one SVG that scales to the card's width, and a day says what it holds in its tooltip.
-export const Heatmap = ({ weeks }: { weeks: (ActivityDay | null)[][] }) => {
+export const Heatmap = ({
+  weeks,
+  selected,
+  onHover,
+  onPin
+}: {
+  weeks: (ActivityDay | null)[][]
+  /** The day whose numbers are on show below, outlined on the map. */
+  selected?: string | null
+  onHover?: (day: string | null) => void
+  onPin?: (day: string) => void
+}) => {
   const thresholds = levelThresholds(weeks)
   const width = LEFT + weeks.length * PITCH
   const height = TOP + 7 * PITCH
@@ -99,8 +110,11 @@ export const Heatmap = ({ weeks }: { weeks: (ActivityDay | null)[][] }) => {
           week.map((day, row) =>
             day ? (
               <rect
-                className={`heatmap__cell heatmap__cell--l${levelOf(day.total, thresholds)}`}
+                className={`heatmap__cell heatmap__cell--l${levelOf(day.total, thresholds)}${day.day === selected ? " heatmap__cell--selected" : ""}`}
                 height={CELL}
+                onClick={() => onPin?.(day.day)}
+                onPointerEnter={() => onHover?.(day.day)}
+                onPointerLeave={() => onHover?.(null)}
                 key={day.day}
                 rx={2.5}
                 width={CELL}

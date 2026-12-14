@@ -1052,7 +1052,28 @@ button.board-row__badge:active {
 }
 
 .heatmap__cell {
+  cursor: pointer;
   fill: color-mix(in srgb, var(--card-accent-resolved) 9%, transparent);
+}
+
+.heatmap__cell--selected {
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+
+.activity-detail {
+  color: var(--card-tint-resolved);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  gap: 4px 14px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.activity-detail strong {
+  color: var(--text);
+  font-weight: 650;
 }
 
 .heatmap__cell--l1 {
@@ -1696,6 +1717,7 @@ button.board-row__badge:active {
 .board-row__meta,
 .board-row__verdict,
 .heatmap-scroll,
+.heatmap-scroll *,
 .quote-text,
 .todo-task__text {
   pointer-events: auto;

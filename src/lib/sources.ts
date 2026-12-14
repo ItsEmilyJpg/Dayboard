@@ -392,3 +392,52 @@ export const levelOf = (
   total: number,
   [one, two, three]: [number, number, number]
 ): 0 | 1 | 2 | 3 | 4 => (total <= 0 ? 0 : total < one ? 1 : total < two ? 2 : total < three ? 3 : 4)
+
+export interface ActivityStats {
+  /** Days with at least one contribution. */
+  activeDays: number
+  total: number
+  /** Contributions per active day: days with none are left out, so a quiet week doesn't drag it down. */
+  average: number
+  best: ActivityDay | null
+}
+
+export const activityStats = (weeks: (ActivityDay | null)[][]): ActivityStats => {
+  let activeDays = 0
+  let total = 0
+  let best: ActivityDay | null = null
+
+  for (const day of weeks.flat()) {
+    if (day && day.total > 0) {
+      activeDays += 1
+      total += day.total
+
+      if (!best || day.total > best.total) {
+        best = day
+      }
+    }
+  }
+
+  return { activeDays, total, average: activeDays === 0 ? 0 : total / activeDays, best }
+}
+
+export interface Versus {
+  kind: "none" | "above" | "below" | "even"
+  /** How far from the average, in whole percent. */
+  percent: number
+}
+
+// A day within five percent of the average reads as even, since the average is itself a rounded idea of a normal day.
+export const versusAverage = (total: number, average: number): Versus => {
+  if (total <= 0 || average <= 0) {
+    return { kind: "none", percent: 0 }
+  }
+
+  const ratio = total / average
+
+  if (Math.abs(ratio - 1) < 0.05) {
+    return { kind: "even", percent: 0 }
+  }
+
+  return { kind: ratio > 1 ? "above" : "below", percent: Math.round(Math.abs(ratio - 1) * 100) }
+}

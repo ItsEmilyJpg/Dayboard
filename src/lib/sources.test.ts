@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { SignInRequired, clearMarketCache } from "./market"
 import {
+  activityStats,
   attentionTotal,
   buildActivityWeeks,
   fetchGithubActivity,
@@ -14,7 +15,8 @@ import {
   normalizeHost,
   parseGithubContributions,
   parseGitlabCalendar,
-  sumCounts
+  sumCounts,
+  versusAverage
 } from "./sources"
 
 const githubHtml = `
@@ -204,5 +206,39 @@ describe("fetching", () => {
     await expect(
       fetchGitlabAttention("gitlab.example.com", "me", fetchImpl)
     ).rejects.toBeInstanceOf(SignInRequired)
+  })
+})
+
+describe("the average of active days", () => {
+  const weeks = buildActivityWeeks(
+    { "2026-12-14": 10, "2026-12-13": 30, "2026-12-10": 20, "2026-12-09": 0 },
+    { "2026-12-13": 10 },
+    new Date(2026, 11, 14)
+  )
+
+  it("leaves days with nothing out of it, so quiet days don't pull it down", () => {
+    const stats = activityStats(weeks)
+
+    expect(stats.activeDays).toBe(3)
+    expect(stats.total).toBe(70)
+    expect(stats.average).toBeCloseTo(70 / 3)
+    expect(stats.best).toMatchObject({ day: "2026-12-13", total: 40 })
+  })
+
+  it("has no average, and no best day, for a year with nothing in it", () => {
+    expect(activityStats(buildActivityWeeks({}, {}, new Date(2026, 11, 14)))).toEqual({
+      activeDays: 0,
+      total: 0,
+      average: 0,
+      best: null
+    })
+  })
+
+  it("compares a day with the average, calling anything within five percent even", () => {
+    expect(versusAverage(30, 20)).toEqual({ kind: "above", percent: 50 })
+    expect(versusAverage(10, 20)).toEqual({ kind: "below", percent: 50 })
+    expect(versusAverage(20.5, 20)).toEqual({ kind: "even", percent: 0 })
+    expect(versusAverage(0, 20)).toEqual({ kind: "none", percent: 0 })
+    expect(versusAverage(5, 0)).toEqual({ kind: "none", percent: 0 })
   })
 })
