@@ -349,7 +349,14 @@ export const formatRate = (value: number): string =>
     value
   )
 
-export const formatDay = (day: string): string =>
-  new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(
-    new Date(dayKeyToTime(day))
-  )
+// The year is left off a day in the current one when `short`, which keeps a verdict on one line.
+export const formatDay = (day: string, short = false, today = new Date()): string => {
+  const at = new Date(dayKeyToTime(day))
+  const sameYear = at.getFullYear() === today.getFullYear()
+
+  return new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(short && sameYear ? {} : { year: "numeric" })
+  }).format(at)
+}

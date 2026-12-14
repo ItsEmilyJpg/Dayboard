@@ -972,20 +972,15 @@ button.board-row__badge:active {
 }
 
 /* Stock and currency cards */
-.board-row--market {
-  block-size: 372px;
-  gap: 14px;
-}
-
 .board-row__value--price {
-  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
   letter-spacing: -0.025em;
   line-height: 1.1;
 }
 
 .board-row__verdict {
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 550;
   line-height: 1.3;
   margin: 0;
@@ -993,12 +988,16 @@ button.board-row__badge:active {
   gap: 6px;
 }
 
+/* The chart is the card's backdrop: it fills the lower part of the card edge to edge, under the text and out of the pointer's way, so the card keeps the standard size. */
 .sparkline {
-  block-size: 56px;
+  block-size: 58%;
   display: block;
   inline-size: 100%;
-  margin-block-start: 4px;
-  overflow: visible;
+  inset-block-end: 0;
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
 }
 
 .sparkline__line {
@@ -1006,22 +1005,23 @@ button.board-row__badge:active {
   stroke: var(--card-accent-resolved);
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-opacity: 0.4;
   stroke-width: 2;
 }
 
 .sparkline__area {
-  fill: color-mix(in srgb, var(--card-accent-resolved) 12%, transparent);
+  fill: color-mix(in srgb, var(--card-accent-resolved) 8%, transparent);
   stroke: none;
 }
 
 .period-tabs {
   display: flex;
   gap: 6px;
-  margin-block-start: 10px;
+  margin-block-start: 4px;
 }
 
 .period-tabs__button {
-  background: transparent;
+  background: var(--card-bg-resolved);
   border: 1.5px solid var(--card-border-resolved);
   border-radius: 999px;
   color: var(--card-tint-resolved);

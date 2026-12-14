@@ -661,6 +661,8 @@ interface CardShellProps {
   style?: CSSProperties | undefined
   bodyClassName?: string | undefined
   detail?: ReactNode
+  /** Drawn behind the card's content and out of the pointer's way, such as a chart. */
+  backdrop?: ReactNode
   children: ReactNode
 }
 
@@ -676,6 +678,7 @@ const CardShell = forwardRef<HTMLElement, CardShellProps>(function CardShell(
     style,
     bodyClassName,
     detail,
+    backdrop,
     children
   },
   ref
@@ -704,6 +707,7 @@ const CardShell = forwardRef<HTMLElement, CardShellProps>(function CardShell(
       data-color-preset={item.colorPreset}
     >
       {frame}
+      {backdrop}
       <div className="board-row__header">
         <div className="board-row__identity">
           {/* Titles, like everything typed onto a card, take their direction from their own first letters, so a right-to-left one reads and aligns as it was written. */}
@@ -742,13 +746,7 @@ const CardShell = forwardRef<HTMLElement, CardShellProps>(function CardShell(
   )
 })
 
-type ShellProps = Omit<CardShellProps, "children" | "detail" | "bodyClassName">
-
-// A chart and its period buttons need more room than the standard card has, so these two kinds are taller (see `.board-row--market`).
-const marketShell = (shell: ShellProps): ShellProps => ({
-  ...shell,
-  className: ["board-row--market", shell.className].filter(Boolean).join(" ")
-})
+type ShellProps = Omit<CardShellProps, "children" | "detail" | "bodyClassName" | "backdrop">
 
 // A card that is waiting on a quote, or was refused one, still has its frame, its title and its period buttons, so the period can be changed while it is down.
 const MarketPending = ({ message, loading }: { message: string; loading: boolean }) => (
@@ -795,7 +793,7 @@ const StockCard = ({
 
   if (remote.status !== "ready") {
     return (
-      <CardShell {...marketShell(shell)} detail={symbol} ref={cardRef}>
+      <CardShell {...shell} detail={symbol} ref={cardRef}>
         <MarketPending
           loading={remote.status === "loading"}
           message={remote.status === "error" ? remote.message : "Fetching the latest price"}
@@ -809,7 +807,12 @@ const StockCard = ({
   const change = changeBetween(quote.reference, quote.price)
 
   return (
-    <CardShell {...marketShell(shell)} detail={`${symbol} · ${quote.currency}`} ref={cardRef}>
+    <CardShell
+      {...shell}
+      backdrop={<Sparkline label={`${symbol} price chart`} points={quote.points} />}
+      detail={`${symbol} · ${quote.currency}`}
+      ref={cardRef}
+    >
       <p className="board-row__value board-row__value--price">
         {formatMoney(quote.price, quote.currency)}
       </p>
@@ -819,7 +822,6 @@ const StockCard = ({
         <span>{formatMoney(change.amount, quote.currency)}</span>
         {remote.stale ? <span>{staleNote(remote.at)}</span> : null}
       </p>
-      <Sparkline label={`${symbol} price chart`} points={quote.points} />
       {tabs}
     </CardShell>
   )
@@ -855,7 +857,7 @@ const CurrencyCard = ({
 
   if (remote.status !== "ready") {
     return (
-      <CardShell {...marketShell(shell)} detail="THB → CZK" ref={cardRef}>
+      <CardShell {...shell} detail="THB → CZK" ref={cardRef}>
         <MarketPending
           loading={remote.status === "loading"}
           message={remote.status === "error" ? remote.message : "Fetching the latest rate"}
@@ -867,7 +869,7 @@ const CurrencyCard = ({
 
   const latest = remote.data[remote.data.length - 1]!
   const earlier = rateOn(remote.data, since ?? startDay)!
-  const earlierDay = formatDay(toDayKey(new Date(earlier.t)))
+  const earlierDay = formatDay(toDayKey(new Date(earlier.t)), true)
   const comparison = compareTransfer(amount, earlier.value, latest.value)
   const rounded = Math.round(Math.abs(comparison.differenceCzk))
 
@@ -878,23 +880,32 @@ const CurrencyCard = ({
         ? `About the same as on ${earlierDay}`
         : comparison.differenceCzk < 0
           ? `Sending now saves ${formatMoney(rounded, "CZK", 0)} vs. ${earlierDay}`
-          : `Sending now costs ${formatMoney(rounded, "CZK", 0)} more than on ${earlierDay}`
+          : `Sending now costs ${formatMoney(rounded, "CZK", 0)} more than ${earlierDay}`
+
+  // The amount and the rate sit in the detail line, so the body holds only the cost, the verdict and the period buttons, which is what fits the standard card.
+  const detail = [
+    amount > 0 ? `${formatMoney(amount, "THB", 0)} at ${formatRate(latest.value)}` : "THB → CZK",
+    remote.stale ? staleNote(remote.at) : ""
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   return (
-    <CardShell {...marketShell(shell)} detail="THB → CZK" ref={cardRef}>
+    <CardShell
+      {...shell}
+      backdrop={
+        <Sparkline label="THB to CZK rate chart" points={pointsFrom(remote.data, startDay)} />
+      }
+      detail={detail}
+      ref={cardRef}
+    >
       <p className="board-row__value board-row__value--price">
         {amount > 0 ? formatMoney(comparison.nowCzk, "CZK", 0) : `${formatRate(latest.value)} Kč`}
-      </p>
-      <p className="board-row__meta">
-        {amount > 0 ? <span>{formatMoney(amount, "THB", 0)}</span> : null}
-        <span>1 THB = {formatRate(latest.value)} CZK</span>
-        {remote.stale ? <span>{staleNote(remote.at)}</span> : null}
       </p>
       <p className="board-row__verdict" role="status">
         <span aria-hidden="true">{upOrDown(comparison.differenceCzk)}</span>
         {verdict}
       </p>
-      <Sparkline label="THB to CZK rate chart" points={pointsFrom(remote.data, startDay)} />
       {tabs}
     </CardShell>
   )
