@@ -106,37 +106,57 @@ export interface Fetched<T> {
 
 // A new tab is a new page, so memory alone would ask the source on every tab; the last answer is kept in localStorage for ten minutes.
 // If the source can't be reached (offline, or it refuses for a while) the last answer is better than a blank card, and says it is old.
-const cachedJson = async (
-  url: string,
-  fetchImpl: typeof fetch,
-  now: number
-): Promise<Fetched<unknown>> => {
-  const known = memory.get(url) ?? readStored(url)
+// `load` makes the request and returns what is worth keeping, which must survive JSON (it goes to localStorage).
+// A source that answers "sign in" is not an outage: that error is raised past the cache, so a stale answer never hides that the session has ended.
+export const cached = async <T>(
+  key: string,
+  load: () => Promise<T>,
+  now: number,
+  freshMs = FRESH_MS
+): Promise<Fetched<T>> => {
+  const known = memory.get(key) ?? readStored(key)
 
-  if (known && now - known.at < FRESH_MS) {
-    return { data: known.body, at: known.at, stale: false }
+  if (known && now - known.at < freshMs) {
+    return { data: known.body as T, at: known.at, stale: false }
   }
 
   try {
-    const response = await fetchImpl(url)
+    const entry = { at: now, body: (await load()) as unknown }
+    memory.set(key, entry)
+    writeStored(key, entry)
 
-    if (!response.ok) {
-      throw new Error(`${response.status}`)
-    }
-
-    const entry = { at: now, body: (await response.json()) as unknown }
-    memory.set(url, entry)
-    writeStored(url, entry)
-
-    return { data: entry.body, at: entry.at, stale: false }
+    return { data: entry.body as T, at: entry.at, stale: false }
   } catch (error) {
-    if (known) {
-      return { data: known.body, at: known.at, stale: true }
+    if (known && !(error instanceof SignInRequired)) {
+      return { data: known.body as T, at: known.at, stale: true }
     }
 
     throw error
   }
 }
+
+// The source wants a session this browser doesn't have.
+export class SignInRequired extends Error {
+  constructor(message = "Sign in first.") {
+    super(message)
+    this.name = "SignInRequired"
+  }
+}
+
+const cachedJson = (url: string, fetchImpl: typeof fetch, now: number): Promise<Fetched<unknown>> =>
+  cached(
+    url,
+    async () => {
+      const response = await fetchImpl(url)
+
+      if (!response.ok) {
+        throw new Error(`${response.status}`)
+      }
+
+      return (await response.json()) as unknown
+    },
+    now
+  )
 
 export const clearMarketCache = () => {
   memory.clear()

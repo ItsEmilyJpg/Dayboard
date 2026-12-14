@@ -16,7 +16,13 @@ const manifest = {
   minimum_chrome_version: "128",
   permissions: ["storage"],
   // The stock and currency cards read public quotes straight from these two hosts, and nothing is sent to either beyond the ticker and the dates asked for.
-  host_permissions: ["https://query1.finance.yahoo.com/*", "https://api.frankfurter.dev/*"],
+  host_permissions: [
+    "https://query1.finance.yahoo.com/*",
+    "https://api.frankfurter.dev/*",
+    "https://github.com/*"
+  ],
+  // The GitLab cards read whichever GitLab the person names, so its host is asked for from the card, in a click, and is not written here.
+  optional_host_permissions: ["https://*/*"],
   icons: {
     16: "icon16.png",
     32: "icon32.png",

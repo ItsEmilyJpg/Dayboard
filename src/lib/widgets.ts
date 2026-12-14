@@ -8,6 +8,8 @@ import {
   type NoteWidget,
   type QuoteWidget,
   type HabitWidget,
+  type ActivityWidget,
+  type AttentionWidget,
   type CurrencyWidget,
   type StockWidget,
   type StopwatchWidget,
@@ -119,6 +121,24 @@ const createCurrencyWidget = (): CurrencyWidget => ({
   }
 })
 
+// GitLab's host and name are left empty: they belong to whoever uses the board, and are set once in the dialog.
+const createActivityWidget = (): ActivityWidget => ({
+  ...createBase("activity", "Activity"),
+  settings: {
+    githubUser: "",
+    gitlabHost: "",
+    gitlabUser: ""
+  }
+})
+
+const createAttentionWidget = (): AttentionWidget => ({
+  ...createBase("attention", "GitLab"),
+  settings: {
+    host: "",
+    user: ""
+  }
+})
+
 const createTimerWidget = (): TimerWidget => ({
   ...createBase("timer", "Timer"),
   settings: {
@@ -174,6 +194,14 @@ export const widgetRegistry: {
   currency: {
     editor: {},
     createDefault: createCurrencyWidget
+  },
+  activity: {
+    editor: {},
+    createDefault: createActivityWidget
+  },
+  attention: {
+    editor: {},
+    createDefault: createAttentionWidget
   }
 }
 
@@ -201,6 +229,14 @@ const dialogSettings = (draft: Widget): Partial<Widget["settings"]> => {
       return { durationMs: draft.settings.durationMs, chime: draft.settings.chime }
     case "stock":
       return { symbol: draft.settings.symbol, period: draft.settings.period }
+    case "activity":
+      return {
+        githubUser: draft.settings.githubUser,
+        gitlabHost: draft.settings.gitlabHost,
+        gitlabUser: draft.settings.gitlabUser
+      }
+    case "attention":
+      return { host: draft.settings.host, user: draft.settings.user }
     case "currency":
       return {
         amount: draft.settings.amount,

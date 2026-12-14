@@ -19,6 +19,7 @@ import {
   isValidSymbol,
   normalizeSymbol
 } from "./market"
+import { normalizeHost } from "./sources"
 import { assumeLocalZone } from "./time"
 import { normalizeTasks } from "./todo"
 import { DEFAULT_TIMER_DURATION_MS, widgetRegistry } from "./widgets"
@@ -174,6 +175,19 @@ const normalizeWidgetSettings = (
         period: STOCK_PERIODS.find((option) => option === settings["period"]) ?? "1m"
       }
     }
+    case "activity":
+      return {
+        ...settings,
+        githubUser: text(settings["githubUser"]).trim(),
+        gitlabHost: normalizeHost(text(settings["gitlabHost"])),
+        gitlabUser: text(settings["gitlabUser"]).trim()
+      }
+    case "attention":
+      return {
+        ...settings,
+        host: normalizeHost(text(settings["host"])),
+        user: text(settings["user"]).trim()
+      }
     case "currency": {
       const { since, ...rest } = settings
 

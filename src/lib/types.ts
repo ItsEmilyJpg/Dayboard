@@ -11,6 +11,8 @@ export type WidgetKind =
   | "todo"
   | "stock"
   | "currency"
+  | "activity"
+  | "attention"
 
 /** How far back a stock chart reaches. A day and a week are intraday, the rest are daily closes. */
 export type StockPeriod = "1d" | "1w" | "1m" | "6m" | "1y"
@@ -160,6 +162,26 @@ export interface CurrencyWidget extends WidgetBase {
   }
 }
 
+export interface ActivityWidget extends WidgetBase {
+  kind: "activity"
+  settings: {
+    /** GitHub username whose contribution graph is read; empty leaves GitHub out. */
+    githubUser: string
+    /** Host of the GitLab to read, such as gitlab.example.com; empty leaves GitLab out. */
+    gitlabHost: string
+    gitlabUser: string
+  }
+}
+
+export interface AttentionWidget extends WidgetBase {
+  kind: "attention"
+  settings: {
+    /** Host of the GitLab to ask what is waiting on you. */
+    host: string
+    user: string
+  }
+}
+
 export type Widget =
   | ClockWidget
   | CountdownWidget
@@ -171,6 +193,8 @@ export type Widget =
   | TodoWidget
   | StockWidget
   | CurrencyWidget
+  | ActivityWidget
+  | AttentionWidget
 
 // Dayboard's philosophy is that the board just works: the layout is responsive, dragging is always available, and the board centers itself in the viewport.
 // The only setting left is the optional greeting name.
