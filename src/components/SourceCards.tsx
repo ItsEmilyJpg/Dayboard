@@ -13,7 +13,9 @@ import {
   changeBetween,
   compareTransfer,
   currencyStartDay,
-  fetchBahtInCrowns,
+  DEFAULT_FROM,
+  DEFAULT_TO,
+  fetchRates,
   fetchStock,
   formatDay,
   formatMoney,
@@ -131,10 +133,13 @@ export const CurrencyCard = ({
   onWidgetChange?: WidgetChangeHandler | undefined
 }) => {
   const { amount, period, since } = item.settings
+  const base = item.settings.from ?? DEFAULT_FROM
+  const quote = item.settings.to ?? DEFAULT_TO
+  const pair = `${base} → ${quote}`
   const startDay = currencyStartDay(period)
   // The rates are fetched from the earlier of the period's start and the day compared with, so both the chart and the comparison are in one answer.
   const from = since && since < startDay ? since : startDay
-  const remote = useRemote(from, () => fetchBahtInCrowns(from))
+  const remote = useRemote(`${base}:${quote}:${from}`, () => fetchRates(base, quote, from))
 
   const tabs = (
     <PeriodTabs
@@ -149,7 +154,7 @@ export const CurrencyCard = ({
 
   if (remote.status !== "ready") {
     return (
-      <CardShell {...shell} detail="THB → CZK" ref={cardRef}>
+      <CardShell {...shell} detail={pair} ref={cardRef}>
         <MarketPending
           loading={remote.status === "loading"}
           message={remote.status === "error" ? remote.message : "Fetching the latest rate"}
@@ -171,12 +176,12 @@ export const CurrencyCard = ({
       : rounded === 0
         ? `About the same as on ${earlierDay}`
         : comparison.differenceCzk < 0
-          ? `Sending now saves ${formatMoney(rounded, "CZK", 0)} vs. ${earlierDay}`
-          : `Sending now costs ${formatMoney(rounded, "CZK", 0)} more than ${earlierDay}`
+          ? `Sending now saves ${formatMoney(rounded, quote, 0)} vs. ${earlierDay}`
+          : `Sending now costs ${formatMoney(rounded, quote, 0)} more than ${earlierDay}`
 
   // The amount and the rate sit in the detail line, so the body holds only the cost, the verdict and the period buttons, which is what fits the standard card.
   const detail = [
-    amount > 0 ? `${formatMoney(amount, "THB", 0)} at ${formatRate(latest.value)}` : "THB → CZK",
+    amount > 0 ? `${formatMoney(amount, base, 0)} at ${formatRate(latest.value)}` : pair,
     remote.stale ? staleNote(remote.at) : ""
   ]
     .filter(Boolean)
@@ -186,13 +191,18 @@ export const CurrencyCard = ({
     <CardShell
       {...shell}
       backdrop={
-        <Sparkline label="THB to CZK rate chart" points={pointsFrom(remote.data, startDay)} />
+        <Sparkline
+          label={`${base} to ${quote} rate chart`}
+          points={pointsFrom(remote.data, startDay)}
+        />
       }
       detail={detail}
       ref={cardRef}
     >
       <p className="board-row__value board-row__value--price">
-        {amount > 0 ? formatMoney(comparison.nowCzk, "CZK", 0) : `${formatRate(latest.value)} Kč`}
+        {amount > 0
+          ? formatMoney(comparison.nowCzk, quote, 0)
+          : formatMoney(latest.value, quote, 4)}
       </p>
       <p className="board-row__verdict" role="status">
         <span aria-hidden="true">{upOrDown(comparison.differenceCzk)}</span>

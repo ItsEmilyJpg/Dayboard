@@ -90,7 +90,7 @@ const ADD_MENU_KINDS: { kind: WidgetKind; label: string; hint: string }[] = [
   { kind: "habit", label: "Habit", hint: "Daily marks over a week" },
   { kind: "quote", label: "Quote", hint: "A line from your list" },
   { kind: "stock", label: "Stock", hint: "Share price over a period" },
-  { kind: "currency", label: "Currency", hint: "THB to CZK and what a transfer costs" },
+  { kind: "currency", label: "Currency", hint: "An exchange rate and what a transfer costs" },
   { kind: "activity", label: "Activity", hint: "GitHub and GitLab contributions, together" },
   { kind: "attention", label: "GitLab", hint: "Reviews, builds and to-dos waiting on you" }
 ]

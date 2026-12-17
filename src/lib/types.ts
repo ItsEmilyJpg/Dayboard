@@ -154,8 +154,12 @@ export interface StockWidget extends WidgetBase {
 export interface CurrencyWidget extends WidgetBase {
   kind: "currency"
   settings: {
-    /** What is to be sent, in Thai baht. */
+    /** What is to be sent, in the currency sent from. */
     amount: number
+    /** Currency sent from (ISO 4217, upper case); Thai baht when absent, as every card up to this field was. */
+    from?: string | undefined
+    /** Currency received; Czech crowns when absent. */
+    to?: string | undefined
     period: CurrencyPeriod
     /** Local day (YYYY-MM-DD) the cost is compared with; the start of the chart's period when empty. */
     since?: string | undefined
