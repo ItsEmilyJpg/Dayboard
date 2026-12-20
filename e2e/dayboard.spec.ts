@@ -2562,3 +2562,46 @@ test("edit and delete controls still work after reordering", async ({ page, exte
 
   await expect(page.getByText("Morning plans")).toHaveCount(0)
 })
+
+test("a quote is rated on its card, and its ratings open from the card's menu", async ({
+  page,
+  extensionId
+}) => {
+  await openNewTab(page, extensionId)
+
+  const title = "💬 Today's reminder"
+  const card = cardByTitle(page, title)
+  await expect(card.getByText("How’s this today?")).toBeVisible()
+
+  await card.getByRole("button", { name: "Fits today" }).click()
+  await expect(card.getByRole("button", { name: "Fits today" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  )
+  await expect(card.getByText("Fits today", { exact: true }).last()).toBeVisible()
+  await expect
+    .poll(async () => {
+      const settings = (await readWidgetSettings(page, title)) as { ratings?: unknown[] }
+      return settings?.ratings?.length
+    })
+    .toBe(1)
+
+  await openWidgetMenu(page, title)
+  await page.getByRole("menuitem", { name: `Ratings for ${title}` }).click()
+
+  const dialog = page.getByRole("dialog", { name: "Quote ratings" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText("1 day rated in the last 12 weeks")
+  await expect(dialog.getByRole("list", { name: "Totals" })).toContainText("1Fits today")
+  await expect(
+    dialog.getByRole("list", { name: "Week by week" }).getByRole("listitem")
+  ).toHaveCount(12)
+
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+
+  // The ratings item is the quote card's alone.
+  await openWidgetMenu(page, "🕒 Local time")
+  await expect(page.getByRole("menuitem", { name: "Edit 🕒 Local time" })).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: /^Ratings for/ })).toHaveCount(0)
+})

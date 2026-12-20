@@ -13,6 +13,7 @@ import { BoardList, isKeyboardAction } from "~/components/BoardList"
 import { giveTitleBack } from "~/components/BoardRow"
 import { DeleteDialog } from "~/components/DeleteDialog"
 import { ItemDialog } from "~/components/ItemDialog"
+import { QuoteRatingsDialog } from "~/components/QuoteRatingsDialog"
 import { SettingsDialog } from "~/components/SettingsDialog"
 import { ErrorView } from "~/components/StatusViews"
 import { WidgetIcon } from "~/components/WidgetIcon"
@@ -31,7 +32,7 @@ import {
   restoreWidget,
   undoArchiveWidget
 } from "~/lib/widgets"
-import type { DayboardState, Widget, WidgetKind } from "~/lib/types"
+import type { DayboardState, QuoteWidget, Widget, WidgetKind } from "~/lib/types"
 
 interface EditorState {
   mode: "add" | "edit"
@@ -60,6 +61,7 @@ const MENU_ICON_PATHS = {
   moveBack: "M19 12H5m6-6-6 6 6 6",
   moveNext: "M5 12h14m-6-6 6 6-6 6",
   edit: "M4.5 19.5h4L19 9a2.12 2.12 0 0 0-3-3L5.5 16.5l-1 3ZM13.5 5.5l3 3",
+  ratings: "M5 19.5V12M12 19.5V5M19 19.5v-6M3.5 19.5h17",
   archive: ARCHIVE_ICON_PATH,
   restore: "M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5",
   del: "M4.5 7h15M9.5 7V5.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7m-8.2 0 .9 11.6a1.5 1.5 0 0 0 1.5 1.4h5.6a1.5 1.5 0 0 0 1.5-1.4L19 7M10 11v5M14 11v5"
@@ -220,6 +222,12 @@ export function NewTabPage() {
   } = useDayboardState()
   const [editorState, setEditorState] = useState<EditorState | null>(null)
   const [itemPendingDelete, setItemPendingDelete] = useState<Widget | null>(null)
+  // The quote card whose ratings are open, by id, so the dialog follows the card as it is rated, and closes if the card is deleted elsewhere.
+  const [ratingsId, setRatingsId] = useState<string | null>(null)
+  const ratingsItem =
+    state?.widgets.find(
+      (widget): widget is QuoteWidget => widget.id === ratingsId && widget.kind === "quote"
+    ) ?? null
   const [isSettingsOpen, setIsSettingsOpen] = useState(wantsSettingsView)
   const [showArchived, setShowArchived] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
@@ -358,6 +366,24 @@ export function NewTabPage() {
   }
 
   // The dialog already said why its own save was refused, so closing it on that draft is the user letting the change go.
+  // A quote card's ratings open from its menu, beside Edit; other kinds have none to show.
+  const ratingsMenuItem = (item: Widget) =>
+    item.kind === "quote" ? (
+      <button
+        aria-label={`Ratings for ${item.title}`}
+        className="menu-button"
+        onClick={() => {
+          closeOpenMenus()
+          setRatingsId(item.id)
+        }}
+        role="menuitem"
+        type="button"
+      >
+        <MenuIcon name="ratings" />
+        Ratings
+      </button>
+    ) : null
+
   const closeEditor = () => {
     if (editorState?.error) {
       dismissSaveError()
@@ -653,6 +679,7 @@ export function NewTabPage() {
                             <MenuIcon name="edit" />
                             Edit
                           </button>
+                          {ratingsMenuItem(item)}
                           <button
                             aria-label={`Archive ${item.title}`}
                             className="menu-button"
@@ -738,6 +765,7 @@ export function NewTabPage() {
                                   <MenuIcon name="edit" />
                                   Edit
                                 </button>
+                                {ratingsMenuItem(item)}
                                 <div aria-hidden="true" className="menu-separator" />
                                 <button
                                   aria-label={`Delete ${item.title}`}
@@ -772,6 +800,12 @@ export function NewTabPage() {
         mode={editorState?.mode ?? "add"}
         onClose={closeEditor}
         onSave={(item) => void saveItem(item)}
+      />
+      <QuoteRatingsDialog
+        // The ratings show quotes, so a board hidden from another tab takes them down too.
+        isOpen={ratingsItem !== null && !hidden}
+        item={ratingsItem}
+        onClose={() => setRatingsId(null)}
       />
       <DeleteDialog
         isOpen={Boolean(itemPendingDelete)}

@@ -277,6 +277,11 @@ describe("normalizing widgets read from storage or an import", () => {
       }),
       widget("note", { text: "Buy milk" }),
       widget("quote", { quotes: ["One", "Two"], rotation: "open" }),
+      widget(
+        "quote",
+        { quotes: ["One"], rotation: "daily", ratings: [["2026-07-08", 1, "abc"]] },
+        { id: "rated-quote" }
+      ),
       widget("stopwatch", { running: true, elapsedMs: 5_000, startedAt: 1_000 }),
       widget("timer", {
         durationMs: 60_000,
@@ -298,6 +303,11 @@ describe("normalizing widgets read from storage or an import", () => {
       widget("countdown", { targetAt: 123, startAt: 4, repeat: "fortnightly", timeZone: 5 }),
       widget("note", { text: null }),
       widget("quote", { quotes: ["One", 2, "Three"], rotation: "shuffled" }),
+      widget(
+        "quote",
+        { quotes: [], rotation: "daily", ratings: [["2026-07-08", 2, "abc"], "x"] },
+        { id: "rated-quote" }
+      ),
       widget("stopwatch", { running: true, elapsedMs: "y", startedAt: "x" }),
       widget("timer", { durationMs: -1, running: true, remainingMs: Number.NaN, endsAt: null })
     ])
@@ -307,6 +317,7 @@ describe("normalizing widgets read from storage or an import", () => {
       { targetAt: "" },
       { text: "" },
       { quotes: ["One", "Three"], rotation: "daily" },
+      { quotes: [], rotation: "daily", ratings: [] },
       { running: false, elapsedMs: 0, startedAt: null },
       { durationMs: 300_000, running: false, remainingMs: 300_000, endsAt: null }
     ])

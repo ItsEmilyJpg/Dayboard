@@ -1,3 +1,4 @@
+import type { QuoteRating } from "./quotes"
 import type { TodoTask } from "./todo"
 
 export type WidgetKind =
@@ -75,6 +76,11 @@ export interface QuoteWidget extends WidgetBase {
     quotes: string[]
     /** When to surface a new quote from the list. */
     rotation: QuoteRotation
+    /**
+     * How the quote shown each day landed, one entry a day, the most recent twelve weeks kept (see quotes.ts).
+     * Absent until the first rating, so a card nobody rates is saved as it always was.
+     */
+    ratings?: QuoteRating[] | undefined
   }
 }
 

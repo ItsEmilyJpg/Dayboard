@@ -20,6 +20,7 @@ The product should feel premium, polished, quiet, and useful at a glance. The wh
 - A clock's time zone is found by a city, a country, or an abbreviation as well as by the zone's own name, and a row found that way says so (`San Francisco · America/Los_Angeles`). The cities and abbreviations are a short table in `src/lib/zoneSearch.ts`; the countries and the zones each one keeps come from the browser's own `Intl` data, so nothing is fetched and no dataset is bundled. What a clock stores is still a zone name, and Save is held on text the browser can't keep time for. Do not go back to saving whatever was typed, which made a clock that showed local time and said it was lost.
 - Clocks use the user's system time format through `Intl.DateTimeFormat`.
 - Countdowns use natural language such as `5 days, 3 hours from now`, and a span of a year or more reads in years and months. A target at local midnight is a date, with no setting (hourly and daily repeats excepted): it counts whole days, ticks in hours only on the eve, reads `Today` all day, and its detail line drops `12:00 AM`. The detail line shows the year when a one-off target isn't in the current one. A countdown's `startAt` is the only switch between the two presentations: with a start it fills a progress bar, without one it reads as time remaining. A new countdown has no start and points at the start of tomorrow, so a picked day stays a date. A countdown records the zone its dates were set in (`timeZone`), and a date reads as the same day wherever the board is opened; one saved without a zone, as every countdown up to v0.9 was, is given this device's on read when its ends are midnight here, and is otherwise left the moment it is. A repeating bar stays Complete between one span and the next. Do not reintroduce an explicit display setting.
+- A quote card is rated on the card for the day it is shown: three faces under the quote (fits today, so-so, not today), one rating a day, pressed again to take it back. The ratings (`ratings`, `[day, score, quote key]` tuples) are kept for the last 84 rated days, because they share the card's sync item with its quote list. The quote is kept by a short hash of its trimmed text, not the text again. The card's menu opens "Ratings": the last twelve weeks as a diverging week-by-week chart, then each quote by how it was received. Like the habit card, it shows no streak or score that resets.
 - A todo card holds four tasks, typed and checked on the card itself the way a note is edited there. The cap is the widget rather than a limitation of it — every task is on screen and nothing scrolls — so do not raise it, add paging, or let the card grow. A full card drops its add field instead of disabling it, which says the list is full without a control or a line of copy.
 - User-facing copy should be concise, warm, and not overly explanatory.
 - Dialog titles should name the action and kind, such as `Edit countdown`, not the item name.
@@ -32,7 +33,7 @@ The product should feel premium, polished, quiet, and useful at a glance. The wh
 ## Architecture
 
 - The new tab page is `newtab.html` at the root, and `src/main.tsx` mounts the root `NewTabPage` component from `src/NewTabPage.tsx` into it.
-- Shared logic lives in `src/lib`: time and countdowns (`time`), the time zone search (`zoneSearch`), the page's shared clock (`clock`), stopwatch/timer (`timers`), quotes (`quotes`), habits (`habit`), todo lists (`todo`), the greeting (`greeting`), the optional Web Audio chime (`chime`), colors (`colors`), the widget registry (`widgets`), `types`, `chrome.storage.sync` access (`storage`), and the per-device hidden state (`hidden`).
+- Shared logic lives in `src/lib`: time and countdowns (`time`), the time zone search (`zoneSearch`), the page's shared clock (`clock`), stopwatch/timer (`timers`), quotes and their ratings (`quotes`), habits (`habit`), todo lists (`todo`), the greeting (`greeting`), the optional Web Audio chime (`chime`), colors (`colors`), the widget registry (`widgets`), `types`, `chrome.storage.sync` access (`storage`), and the per-device hidden state (`hidden`).
 - Reusable React components live in `src/components`.
 - Plain CSS lives in `src/styles/global.css`.
 - Do not add Tailwind or a UI component library.
@@ -94,7 +95,7 @@ The product should feel premium, polished, quiet, and useful at a glance. The wh
   - `npm run check`
   - `npm run build:edge`
 - For visual revamps, inspect built-page screenshots at desktop and mobile new-tab sizes.
-- Keep a seeded Playwright screenshot story for product-like CI artifacts covering the main board, mobile board, add dialogs, and edit dialogs.
+- Keep a seeded Playwright screenshot story for product-like CI artifacts covering the main board, mobile board, add dialogs, edit dialogs, and the quote ratings dialog.
 
 ## CI And Release
 
