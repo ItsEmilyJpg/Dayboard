@@ -8,11 +8,25 @@ import {
   localizeCountdown,
   resolveCountdown
 } from "~/lib/time"
+import {
+  CURRENCY_CODES,
+  CURRENCY_PERIODS,
+  DEFAULT_FROM,
+  DEFAULT_TO,
+  PERIOD_LABELS,
+  STOCK_PERIODS,
+  isDayKey,
+  normalizeSymbol
+} from "~/lib/market"
+import { toDayKey } from "~/lib/habit"
+import { normalizeHost } from "~/lib/sources"
 import { quotesToText, textToQuotes } from "~/lib/quotes"
 import { msToParts, partsToMs, type DurationParts } from "~/lib/timers"
 import type {
   CountdownRepeat,
+  CurrencyPeriod,
   QuoteRotation,
+  StockPeriod,
   Widget,
   WidgetColorPreset,
   WidgetKind
@@ -45,6 +59,14 @@ const toDraft = (item: Widget | null): Widget | null =>
 // A date field takes a year of up to six digits unless it is given a latest date, and a stored target is read back as a four-digit one.
 // Left open, a slip to 20260 kept the dialog's old target and saved it without a word; with a limit the field stops at four digits, and a longer year that arrives some other way is held by native validation.
 const LATEST_DATE_TIME = "9999-12-31T23:59"
+
+// A code the board holds but the list lacks (from an import, say) stays choosable so opening the dialog doesn't change it.
+const currencyOptions = (current: string) =>
+  (CURRENCY_CODES.includes(current) ? CURRENCY_CODES : [current, ...CURRENCY_CODES]).map((code) => (
+    <option key={code} value={code}>
+      {code}
+    </option>
+  ))
 
 export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemDialogProps) => {
   // What the dialog opened on, which for a repeating countdown is the occurrence its card shows rather than the item itself.
@@ -187,21 +209,38 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
   // They read the same today, but a monthly countdown on the 31st shows the 28th in February, and storing that would move it off the 31st for good.
   // The zone they were set in is kept with them, since a rename from somewhere else has not set them anywhere new.
   const toSaved = (edited: Widget): Widget =>
-    edited.kind === "countdown" &&
-    item?.kind === "countdown" &&
-    targetInput === null &&
-    startInput === null &&
-    edited.settings.repeat === item.settings.repeat
+    edited.kind === "activity"
       ? {
           ...edited,
           settings: {
-            ...edited.settings,
-            targetAt: item.settings.targetAt,
-            startAt: item.settings.startAt,
-            timeZone: item.settings.timeZone
+            githubUser: edited.settings.githubUser.trim(),
+            gitlabHost: normalizeHost(edited.settings.gitlabHost),
+            gitlabUser: edited.settings.gitlabUser.trim()
           }
         }
-      : edited
+      : edited.kind === "attention"
+        ? {
+            ...edited,
+            settings: {
+              host: normalizeHost(edited.settings.host),
+              user: edited.settings.user.trim()
+            }
+          }
+        : edited.kind === "countdown" &&
+            item?.kind === "countdown" &&
+            targetInput === null &&
+            startInput === null &&
+            edited.settings.repeat === item.settings.repeat
+          ? {
+              ...edited,
+              settings: {
+                ...edited.settings,
+                targetAt: item.settings.targetAt,
+                startAt: item.settings.startAt,
+                timeZone: item.settings.timeZone
+              }
+            }
+          : edited
 
   const updateQuotes = (value: string) => {
     patchSettings("quote", { quotes: textToQuotes(value) })
@@ -239,6 +278,64 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
 
   const updateChime = (chime: boolean) => {
     patchSettings("timer", { chime })
+  }
+
+  const updateSymbol = (symbol: string) => {
+    patchSettings("stock", { symbol: normalizeSymbol(symbol) })
+  }
+
+  const updateStockPeriod = (period: string) => {
+    patchSettings("stock", { period: period as StockPeriod })
+  }
+
+  const updateAmount = (value: number) => {
+    patchSettings("currency", { amount: Number.isFinite(value) ? Math.max(0, value) : 0 })
+  }
+
+  // Both ends can't be the same currency, so choosing the other end's swaps it.
+  const updateCurrencyEnd = (end: "from" | "to", code: string) => {
+    if (draft.kind !== "currency") {
+      return
+    }
+
+    const current = {
+      from: draft.settings.from ?? DEFAULT_FROM,
+      to: draft.settings.to ?? DEFAULT_TO
+    }
+    const other = end === "from" ? "to" : "from"
+    patchSettings("currency", {
+      [end]: code,
+      ...(current[other] === code ? { [other]: current[end] } : {})
+    })
+  }
+
+  const updateCurrencyPeriod = (period: string) => {
+    patchSettings("currency", { period: period as CurrencyPeriod })
+  }
+
+  const updateGithubUser = (githubUser: string) => {
+    patchSettings("activity", { githubUser })
+  }
+
+  const updateGitlabHost = (value: string) => {
+    if (draft.kind === "activity") {
+      patchSettings("activity", { gitlabHost: value })
+    } else {
+      patchSettings("attention", { host: value })
+    }
+  }
+
+  const updateGitlabUser = (value: string) => {
+    if (draft.kind === "activity") {
+      patchSettings("activity", { gitlabUser: value })
+    } else {
+      patchSettings("attention", { user: value })
+    }
+  }
+
+  // Clearing the day is a real choice: the cost is then compared with the start of the chart's period.
+  const updateSince = (value: string) => {
+    patchSettings("currency", { since: isDayKey(value) ? value : undefined })
   }
 
   return (
@@ -383,6 +480,185 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
 
             {draft.kind === "clock" ? (
               <p className="form-note">Dayboard uses your system clock format automatically.</p>
+            ) : null}
+
+            {draft.kind === "stock" ? (
+              <>
+                <label className="form-label-group">
+                  <span>Ticker</span>
+                  <input
+                    autoCapitalize="characters"
+                    maxLength={12}
+                    onChange={(event) => updateSymbol(event.currentTarget.value)}
+                    pattern="[A-Za-z0-9][A-Za-z0-9.^=\-]{0,11}"
+                    required
+                    spellCheck={false}
+                    title="Letters and numbers, as Yahoo Finance spells the ticker"
+                    type="text"
+                    value={draft.settings.symbol}
+                  />
+                </label>
+                <label className="form-label-group">
+                  <span>Period</span>
+                  <select
+                    onChange={(event) => updateStockPeriod(event.currentTarget.value)}
+                    value={draft.settings.period}
+                  >
+                    {STOCK_PERIODS.map((period) => (
+                      <option key={period} value={period}>
+                        {PERIOD_LABELS[period]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="form-note">
+                  Prices come from Yahoo Finance when a tab opens. You can also switch the period on
+                  the card.
+                </p>
+              </>
+            ) : null}
+
+            {draft.kind === "currency" ? (
+              <>
+                <label className="form-label-group">
+                  <span>From</span>
+                  <select
+                    onChange={(event) => updateCurrencyEnd("from", event.currentTarget.value)}
+                    value={draft.settings.from ?? DEFAULT_FROM}
+                  >
+                    {currencyOptions(draft.settings.from ?? DEFAULT_FROM)}
+                  </select>
+                </label>
+                <label className="form-label-group">
+                  <span>To</span>
+                  <select
+                    onChange={(event) => updateCurrencyEnd("to", event.currentTarget.value)}
+                    value={draft.settings.to ?? DEFAULT_TO}
+                  >
+                    {currencyOptions(draft.settings.to ?? DEFAULT_TO)}
+                  </select>
+                </label>
+                <label className="form-label-group">
+                  <span>Amount to send ({draft.settings.from ?? DEFAULT_FROM})</span>
+                  <input
+                    min={0}
+                    onChange={(event) => updateAmount(event.currentTarget.valueAsNumber)}
+                    onFocus={(event) => event.currentTarget.select()}
+                    step="any"
+                    type="number"
+                    value={String(draft.settings.amount)}
+                  />
+                </label>
+                <label className="form-label-group">
+                  <span>Period</span>
+                  <select
+                    onChange={(event) => updateCurrencyPeriod(event.currentTarget.value)}
+                    value={draft.settings.period}
+                  >
+                    {CURRENCY_PERIODS.map((period) => (
+                      <option key={period} value={period}>
+                        {PERIOD_LABELS[period]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="form-label-group">
+                  <span>Compare with</span>
+                  <div className="input-adorned">
+                    <input
+                      max={toDayKey(new Date())}
+                      onChange={(event) => updateSince(event.currentTarget.value)}
+                      type="date"
+                      value={draft.settings.since ?? ""}
+                    />
+                    {draft.settings.since ? (
+                      <button
+                        aria-label="Clear compare with"
+                        className="input-adorned__clear"
+                        onClick={() => updateSince("")}
+                        title="Clear"
+                        type="button"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          fill="none"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          width="14"
+                        >
+                          <path
+                            d="M6 6l12 12M18 6 6 18"
+                            stroke="currentColor"
+                            strokeLinecap="round"
+                            strokeWidth="2"
+                          />
+                        </svg>
+                      </button>
+                    ) : null}
+                  </div>
+                </label>
+                <p className="form-note">
+                  Optional. Pick the day you first looked at the price and the card says whether
+                  sending today costs more or less than it would have then; leave it empty to
+                  compare with the start of the period. Rates come from Frankfurter.
+                </p>
+              </>
+            ) : null}
+
+            {draft.kind === "activity" || draft.kind === "attention" ? (
+              <>
+                {draft.kind === "activity" ? (
+                  <label className="form-label-group">
+                    <span>GitHub username</span>
+                    <input
+                      autoCapitalize="none"
+                      onChange={(event) => updateGithubUser(event.currentTarget.value)}
+                      pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,38}"
+                      spellCheck={false}
+                      title="A GitHub username"
+                      type="text"
+                      value={draft.settings.githubUser}
+                    />
+                  </label>
+                ) : null}
+                <label className="form-label-group">
+                  <span>GitLab host</span>
+                  <input
+                    autoCapitalize="none"
+                    onChange={(event) => updateGitlabHost(event.currentTarget.value)}
+                    pattern="(https?://)?[A-Za-z0-9.:\-]+(/.*)?"
+                    placeholder="gitlab.example.com"
+                    spellCheck={false}
+                    title="The address of your GitLab, such as gitlab.example.com"
+                    type="text"
+                    value={
+                      draft.kind === "activity" ? draft.settings.gitlabHost : draft.settings.host
+                    }
+                  />
+                </label>
+                <label className="form-label-group">
+                  <span>GitLab username</span>
+                  <input
+                    autoCapitalize="none"
+                    onChange={(event) => updateGitlabUser(event.currentTarget.value)}
+                    pattern="[A-Za-z0-9_.\-]+"
+                    spellCheck={false}
+                    title="Your GitLab username, as in your profile address"
+                    type="text"
+                    value={
+                      draft.kind === "activity" ? draft.settings.gitlabUser : draft.settings.user
+                    }
+                  />
+                </label>
+                <p className="form-note">
+                  {draft.kind === "activity"
+                    ? "Leave either one empty to show only the other. "
+                    : ""}
+                  Nothing is stored but these names: the card reads GitHub and GitLab with the
+                  sessions your browser already has, so sign in there as usual. The first time, the
+                  browser asks whether Dayboard may talk to your GitLab.
+                </p>
+              </>
             ) : null}
 
             {draft.kind === "note" ? (

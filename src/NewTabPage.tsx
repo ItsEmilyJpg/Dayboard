@@ -90,7 +90,11 @@ const ADD_MENU_KINDS: { kind: WidgetKind; label: string; hint: string }[] = [
   { kind: "note", label: "Note", hint: "Editable text on the card" },
   { kind: "todo", label: "Todo", hint: "Four tasks you check off" },
   { kind: "habit", label: "Habit", hint: "Daily marks over a week" },
-  { kind: "quote", label: "Quote", hint: "A line from your list" }
+  { kind: "quote", label: "Quote", hint: "A line from your list" },
+  { kind: "stock", label: "Stock", hint: "Share price over a period" },
+  { kind: "currency", label: "Currency", hint: "An exchange rate and what a transfer costs" },
+  { kind: "activity", label: "Activity", hint: "GitHub and GitLab contributions, together" },
+  { kind: "attention", label: "GitLab", hint: "Reviews, builds and to-dos waiting on you" }
 ]
 
 // The new tab page doubles as the extension's options page.
@@ -103,6 +107,55 @@ const wantsSettingsView = (): boolean => {
   return (
     new URLSearchParams(window.location.search).get("view") === "settings" ||
     window.location.hash === "#settings"
+  )
+}
+
+// A search box under the greeting that hands the words to Google in this tab.
+// "/" jumps to it from anywhere on the page that isn't a field, the way it does on sites that have one.
+const SearchBar = () => {
+  const fieldRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const typing =
+        target !== null &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+
+      if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault()
+        fieldRef.current?.focus()
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [])
+
+  return (
+    <form action="https://www.google.com/search" className="search-bar" method="get" role="search">
+      <svg
+        aria-hidden="true"
+        className="search-bar__icon"
+        fill="none"
+        height="20"
+        viewBox="0 0 24 24"
+        width="20"
+      >
+        <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.9" />
+        <path d="m16 16 4 4" stroke="currentColor" strokeLinecap="round" strokeWidth="1.9" />
+      </svg>
+      <input
+        aria-label="Search Google"
+        autoComplete="off"
+        className="search-bar__field"
+        name="q"
+        placeholder="Search Google"
+        ref={fieldRef}
+        spellCheck={false}
+        type="search"
+      />
+    </form>
   )
 }
 
@@ -620,6 +673,7 @@ export function NewTabPage() {
         </header>
         {hidden ? null : (
           <>
+            <SearchBar />
             {/* One drag context spans the board and the archived list, so an archived card can be dragged straight into the exact board slot it should take, while an active card heads for the archive drop zone.
                 The lists render from BoardDnd's view of the widgets, which mid-drag previews the restore with the dragged card already sitting in its board slot. */}
             <BoardDnd

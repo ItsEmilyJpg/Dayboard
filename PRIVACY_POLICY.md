@@ -28,16 +28,26 @@ Dayboard does not use:
 - Advertising
 - Tracking
 - Remote code
-- Network requests
 
 ## Permissions
 
 Dayboard requests the `storage` permission so your board remains available when
-you open future new tabs.
+you open future new tabs, and access to the two hosts above so the stock and
+currency cards can read their prices.
 
 ## Third Parties
 
-Dayboard does not send data to third-party services.
+This fork's stock and currency cards request public prices from Yahoo Finance
+(`query1.finance.yahoo.com`) and exchange rates from Frankfurter
+(`api.frankfurter.dev`). Each request carries only the ticker or the currency pair
+and the start date, never your board, your amounts, or any account detail; those
+services see the request as they would from any browser. The activity card reads
+your public contribution graph from `github.com`, and the activity and GitLab cards
+read your own contribution calendar, merge requests and to-dos from the GitLab you
+name, using the sessions your browser already has. No token or password is asked
+for or stored, and only the names you type (GitHub user, GitLab host and user) are
+kept in the board. The search box sends what you type to Google when you press Enter. Without such a card on the
+board, nothing is requested.
 
 ## Data Removal
 
