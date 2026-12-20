@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 
 import { useAutoSave } from "~/hooks/useAutoSave"
 import { useModalFocus } from "~/hooks/useModalFocus"
@@ -13,6 +13,8 @@ interface SettingsDialogProps {
   onExport?: () => void
   onImport?: (file: File) => void
   importError?: string | null
+  /** The backup vault's section (see BackupSection), below moving the board by file. */
+  backupSection?: ReactNode
 }
 
 // The name saves the way a note does (see useAutoSave): a beat after typing stops, on leaving the field, and as Options closes or the page is hidden.
@@ -68,7 +70,8 @@ export const SettingsDialog = ({
   onClose,
   onExport,
   onImport,
-  importError
+  importError,
+  backupSection
 }: SettingsDialogProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLElement>(null)
@@ -144,6 +147,8 @@ export const SettingsDialog = ({
               </p>
             ) : null}
           </section>
+
+          {backupSection}
         </div>
 
         <div className="modal-dialog__actions modal-dialog__actions--split">

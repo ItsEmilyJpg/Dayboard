@@ -2711,6 +2711,33 @@ body:has(.board-row--overlay) .board-notice {
   gap: 12px;
 }
 
+/* The backup vault: its connect form, and the versions it keeps, one hairline-separated row each. */
+.settings-backup-form {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 8px;
+}
+
+.settings-backup-versions {
+  list-style: none;
+  margin: 8px 0 0;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.settings-backup-versions li {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+
+.settings-backup-versions li + li {
+  border-block-start: 1px solid var(--line);
+}
+
 /* Option rows (e.g. a timer's chime toggle in its edit dialog). */
 .option-row {
   align-items: center;

@@ -8,6 +8,7 @@ import {
 } from "react"
 
 import { ArchiveNotice } from "~/components/ArchiveNotice"
+import { BackupSection } from "~/components/BackupSection"
 import { ARCHIVE_ICON_PATH, BoardDnd } from "~/components/BoardDnd"
 import { BoardList, isKeyboardAction } from "~/components/BoardList"
 import { giveTitleBack } from "~/components/BoardRow"
@@ -17,6 +18,7 @@ import { QuoteRatingsDialog } from "~/components/QuoteRatingsDialog"
 import { SettingsDialog } from "~/components/SettingsDialog"
 import { ErrorView } from "~/components/StatusViews"
 import { WidgetIcon } from "~/components/WidgetIcon"
+import { useBackup } from "~/hooks/useBackup"
 import { useBoardHidden } from "~/hooks/useBoardHidden"
 import { useDayboardState } from "~/hooks/useDayboardState"
 import { useNow } from "~/hooks/useNow"
@@ -287,6 +289,7 @@ export function NewTabPage() {
   const [importUndo, setImportUndo] = useState<ImportUndo | null>(null)
   const [undoableArchive, setUndoableArchive] = useState<UndoableArchive | null>(null)
   const [hidden, setHidden] = useBoardHidden()
+  const backup = useBackup(state, isLoading)
   const archiveToggleRef = useRef<HTMLButtonElement>(null)
 
   // An import closes Options, and the name field hands up whatever it still holds as it goes, which can be a name storage refused before the import.
@@ -539,22 +542,36 @@ export function NewTabPage() {
   }
 
   // An import replaces the whole board, the name included, so the board it replaced is kept for an Undo in the notice that follows rather than a confirmation asked up front.
+  // A backup restored from the vault is put on the board the same way.
+  const putOnBoard = async (text: string) => {
+    const imported = parseDayboardState(text)
+    const previous = state
+
+    if ((await replaceState(imported)) === null) {
+      nameReplacedRef.current = true
+      // An archive still on offer was taken off the board the import replaced, so the import's own Undo takes the notice.
+      setUndoableArchive(null)
+      setImportUndo({ previous, imported })
+    }
+
+    setIsSettingsOpen(false)
+  }
+
   const importBoard = async (file: File) => {
     setImportError(null)
     try {
-      const imported = parseDayboardState(await file.text())
-      const previous = state
-
-      if ((await replaceState(imported)) === null) {
-        nameReplacedRef.current = true
-        // An archive still on offer was taken off the board the import replaced, so the import's own Undo takes the notice.
-        setUndoableArchive(null)
-        setImportUndo({ previous, imported })
-      }
-
-      setIsSettingsOpen(false)
+      await putOnBoard(await file.text())
     } catch (cause) {
       setImportError(cause instanceof Error ? cause.message : "Couldn’t import that file.")
+    }
+  }
+
+  const restoreBackup = async (id: string): Promise<string | null> => {
+    try {
+      await putOnBoard(await backup.fetchVersion(id))
+      return null
+    } catch (cause) {
+      return cause instanceof Error ? cause.message : "Couldn’t restore that backup."
     }
   }
 
@@ -883,6 +900,7 @@ export function NewTabPage() {
         onClose={closeSettings}
         onExport={exportBoard}
         onImport={(file) => void importBoard(file)}
+        backupSection={<BackupSection backup={backup} onRestore={restoreBackup} />}
       />
       {/* One place at the bottom of the page holds one notice at a time, and a refused save outranks an undo for it.
           A refused dialog save is told inside the dialog, beside the draft it kept, rather than twice. */}
