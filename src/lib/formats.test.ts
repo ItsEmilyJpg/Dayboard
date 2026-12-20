@@ -5,6 +5,7 @@ import { join } from "node:path"
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { dailyQuoteIndex, quoteKey } from "./quotes"
 import type { DayboardState } from "./types"
 
 // What Dayboard has stored and exported is a promise to whoever holds it: a browser that updates must find its board, and a file exported years ago must still import.
@@ -155,6 +156,80 @@ describe("the board as it is kept now", () => {
     const exported: unknown = JSON.parse(serializeDayboardState(await readDayboardState()))
 
     expect(exported).toEqual(JSON.parse(text("v1-export.json")))
+  })
+})
+
+// A quote card that has been rated keeps its ratings on its own item, as `[day, score, quote key]` tuples.
+// The build that added them opened the v1 board above at noon on December 20, 2026 and pressed "Fits today" on the reminder card, which was that board's only save, then exported it.
+describe("the board with a rated quote", () => {
+  const REMINDER = `${CARD_PREFIX}reminder-quote`
+
+  const rated = (): DayboardState => {
+    const board = kept()
+
+    return {
+      ...board,
+      widgets: board.widgets.map((widget) => {
+        if (widget.id !== "reminder-quote" || widget.kind !== "quote") {
+          return widget
+        }
+
+        const { quotes } = widget.settings
+        const shown = quotes[dailyQuoteIndex(new Date(2026, 11, 20, 12), quotes.length)]!
+
+        return {
+          ...widget,
+          settings: { ...widget.settings, ratings: [["2026-12-20", 1, quoteKey(shown)]] }
+        }
+      })
+    }
+  }
+
+  it("is the v1 board with that one card changed", () => {
+    const { [REMINDER]: before, ...unrated } = items("v1-sync.json")
+    const { [REMINDER]: after, ...rest } = items("v1-ratings-sync.json")
+
+    expect(rest).toEqual(unrated)
+    expect(after).toEqual({
+      ...(before as object),
+      settings: {
+        ...(before as { settings: object }).settings,
+        ratings: [["2026-12-20", 1, expect.any(String)]]
+      }
+    })
+  })
+
+  it("is read whole from one item to a card", async () => {
+    stubSync(items("v1-ratings-sync.json"))
+
+    const { readDayboardState } = await import("./storage")
+
+    expect(await readDayboardState()).toEqual(rated())
+  })
+
+  it("is read the same from the file exported from them", async () => {
+    const { parseDayboardState } = await import("./storage")
+
+    expect(parseDayboardState(text("v1-ratings-export.json"))).toEqual(rated())
+  })
+
+  it("is what rating the v1 board's quote writes", async () => {
+    const store = stubSync(items("v1-sync.json"))
+
+    const { readDayboardState, writeDayboardState } = await import("./storage")
+    const state = await readDayboardState()
+    await writeDayboardState(rated(), state)
+
+    expect(Object.fromEntries(store)).toEqual(items("v1-ratings-sync.json"))
+  })
+
+  it("is exported as the file recorded", async () => {
+    stubSync(items("v1-ratings-sync.json"))
+
+    const { readDayboardState, serializeDayboardState } = await import("./storage")
+    const exported: unknown = JSON.parse(serializeDayboardState(await readDayboardState()))
+
+    expect(exported).toEqual(JSON.parse(text("v1-ratings-export.json")))
   })
 })
 

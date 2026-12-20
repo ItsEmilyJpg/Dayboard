@@ -1,7 +1,8 @@
-import { useRef, type CSSProperties } from "react"
+import { useRef, type CSSProperties, type RefObject } from "react"
 
 import { ScoreFace } from "~/components/BoardRow"
 import { useModalFocus } from "~/hooks/useModalFocus"
+import { useNow } from "~/hooks/useNow"
 import { getPresetCssVars } from "~/lib/colors"
 import { DAYS_PER_WEEK, formatWeekRange } from "~/lib/habit"
 import {
@@ -35,7 +36,7 @@ const SCORE_CLASS: Record<QuoteScore, string> = {
   [-1]: "not-today"
 }
 
-// How a quote card's ratings have gone: the last twelve weeks day by day, then each quote on the list by how it was received.
+// How a quote card's ratings have gone: the last twelve weeks week by week, then each quote on the list by how it was received.
 // It reads the card as it is now rather than a copy taken when it opened, so a rating given in another tab shows up here too.
 export const QuoteRatingsDialog = ({ isOpen, item, onClose }: QuoteRatingsDialogProps) => {
   const dialogRef = useRef<HTMLElement>(null)
@@ -46,8 +47,21 @@ export const QuoteRatingsDialog = ({ isOpen, item, onClose }: QuoteRatingsDialog
     return null
   }
 
+  return <QuoteRatings dialogRef={dialogRef} item={item} onClose={onClose} />
+}
+
+// The open dialog keeps the day from the page's shared clock, so one left open over Sunday midnight moves on to the new week like the cards behind it, and a closed one holds no subscription at all.
+const QuoteRatings = ({
+  dialogRef,
+  item,
+  onClose
+}: {
+  dialogRef: RefObject<HTMLElement | null>
+  item: QuoteWidget
+  onClose: () => void
+}) => {
+  const now = useNow("day")
   const { ratings = [], quotes } = item.settings
-  const now = new Date()
   const weeks = ratingWeeks(ratings, now)
   const shown = weeks.flatMap((week) => week.ratings)
   const totals = tallyScores(shown)

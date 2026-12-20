@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { QuoteRatingsDialog } from "./QuoteRatingsDialog"
@@ -83,5 +83,29 @@ describe("QuoteRatingsDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it("moves on to the new week when left open over Sunday midnight", () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 20, 23, 59) })
+
+    render(
+      <QuoteRatingsDialog
+        isOpen
+        item={quote([["2026-12-20", 1, quoteKey("Fits.")]])}
+        onClose={() => {}}
+      />
+    )
+
+    const lastWeek = () =>
+      within(screen.getByRole("list", { name: "Week by week" }))
+        .getAllByRole("listitem")
+        .at(-1)
+    expect(lastWeek()).toHaveAccessibleName(/1 fits today/)
+
+    act(() => {
+      vi.advanceTimersByTime(2 * 60_000)
+    })
+
+    expect(lastWeek()).toHaveAccessibleName(/^Dec 21\W+27: not rated$/)
   })
 })
