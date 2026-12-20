@@ -2,10 +2,30 @@ import type { Page, TestInfo } from "@playwright/test"
 
 import { expect, test } from "./fixtures"
 import { openWidgetMenu } from "./helpers"
+import { quoteKey, type QuoteRating } from "../src/lib/quotes"
 import type { DayboardState } from "../src/lib/types"
 
 const STORAGE_KEY = "dayboard-state"
 const STORY_NOW = "2025-05-09T15:24:00.000Z"
+
+const STORY_QUOTES = [
+  "Begin where you are; that is always enough.",
+  "One small thing, done well.",
+  "Quiet days still count.",
+  "Breathe. The rest can wait a moment."
+]
+
+// Twelve weeks of a quote card's ratings up to the story's Friday, most days rated and drifting from mixed toward fitting, so the ratings dialog has a trend to show.
+const storyRatings: QuoteRating[] = Array.from({ length: 84 }, (_, index) => {
+  const day = new Date(Date.UTC(2025, 4, 9 - 83 + index))
+  const lean = index / 83 + Math.sin(index * 1.7) * 0.6
+
+  return [
+    day.toISOString().slice(0, 10),
+    lean > 0.75 ? 1 : lean < 0.2 ? -1 : 0,
+    quoteKey(STORY_QUOTES[index % STORY_QUOTES.length]!)
+  ] as QuoteRating
+}).filter((_, index) => index % 6 !== 2)
 
 const storyState: DayboardState = {
   widgets: [
@@ -76,6 +96,13 @@ const storyState: DayboardState = {
       colorPreset: "slate",
       // A partly filled week around the story's Friday: some days done, today still open, the weekend ahead.
       settings: { history: ["2025-05-05", "2025-05-06", "2025-05-08"] }
+    },
+    {
+      id: "reminder",
+      kind: "quote",
+      title: "Today's reminder",
+      colorPreset: "slate",
+      settings: { quotes: STORY_QUOTES, rotation: "daily", ratings: storyRatings }
     }
   ],
   settings: { name: "" }
@@ -173,6 +200,12 @@ test("captures Dayboard product screenshots", async ({ page, extensionId }, test
   await expect(page.getByRole("dialog", { name: "Edit countdown" })).toBeVisible()
   await attachScreenshot(testInfo, page, "dayboard-edit-countdown-dialog")
   await page.getByRole("button", { name: "Cancel" }).click()
+
+  await openWidgetMenu(page, "Today's reminder")
+  await page.getByRole("menuitem", { name: "Ratings for Today's reminder" }).click()
+  await expect(page.getByRole("dialog", { name: "Quote ratings" })).toBeVisible()
+  await attachScreenshot(testInfo, page, "dayboard-quote-ratings-dialog")
+  await page.getByRole("button", { name: "Done" }).click()
 
   await page.getByRole("button", { name: "Options" }).click()
   await expect(page.getByRole("dialog", { name: "Options" })).toBeVisible()

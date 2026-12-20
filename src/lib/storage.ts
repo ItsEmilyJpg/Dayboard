@@ -10,6 +10,7 @@ import {
   type Widget
 } from "./types"
 import { normalizeHistory } from "./habit"
+import { normalizeRatings } from "./quotes"
 import { assumeLocalZone } from "./time"
 import { normalizeTasks } from "./todo"
 import { DEFAULT_TIMER_DURATION_MS, widgetRegistry } from "./widgets"
@@ -126,7 +127,11 @@ const normalizeWidgetSettings = (
         quotes: Array.isArray(settings["quotes"])
           ? settings["quotes"].filter((quote) => typeof quote === "string")
           : [],
-        rotation: settings["rotation"] === "open" ? "open" : "daily"
+        rotation: settings["rotation"] === "open" ? "open" : "daily",
+        // Only a card that has been rated gets its ratings read back, so a board that never rated a quote is written exactly as before.
+        ...(settings["ratings"] !== undefined
+          ? { ratings: normalizeRatings(settings["ratings"]) }
+          : {})
       }
     case "stopwatch": {
       const startedAt = instant(settings["startedAt"])

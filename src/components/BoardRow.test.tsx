@@ -7,9 +7,16 @@ import { BoardRow, BoardRowFallback } from "./BoardRow"
 import { CardBoundary } from "./CardBoundary"
 import { playChimeOnce, primeChime } from "~/lib/chime"
 import { formatDayLabel, toDayKey } from "~/lib/habit"
-import { dailyQuoteIndex } from "~/lib/quotes"
+import { dailyQuoteIndex, quoteKey } from "~/lib/quotes"
 import { MAX_TASKS, type TodoTask } from "~/lib/todo"
-import type { HabitWidget, NoteWidget, TimerWidget, TodoWidget, Widget } from "~/lib/types"
+import type {
+  HabitWidget,
+  NoteWidget,
+  QuoteWidget,
+  TimerWidget,
+  TodoWidget,
+  Widget
+} from "~/lib/types"
 
 // Sound is the one thing a test cannot observe by rendering, so the chime module is stubbed for the whole file and asserted on by call.
 vi.mock("~/lib/chime", () => ({
@@ -772,6 +779,50 @@ describe("BoardRow", () => {
     render(<BoardRow item={item} now={new Date("2026-03-04T09:00:00.000Z")} />)
 
     expect(screen.getByText("Only one here")).toBeInTheDocument()
+  })
+
+  it("rates the quote on screen for today, and takes the rating back on a second press", () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 20, 15), toFake: ["Date"] })
+    const item: QuoteWidget = {
+      id: "q",
+      kind: "quote",
+      title: "Reminder",
+      colorPreset: "violet",
+      settings: { quotes: ["Quiet days still count."], rotation: "daily" }
+    }
+    const onWidgetChange = vi.fn()
+
+    const { rerender } = render(
+      <BoardRow item={item} now={new Date()} onWidgetChange={onWidgetChange} />
+    )
+    expect(screen.getByText("How’s this today?")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Fits today" }))
+    const ratings = [["2026-12-20", 1, quoteKey("Quiet days still count.")]]
+    expect(onWidgetChange).toHaveBeenLastCalledWith({
+      ...item,
+      settings: { ...item.settings, ratings }
+    })
+
+    const rated = { ...item, settings: { ...item.settings, ratings } } as QuoteWidget
+    rerender(<BoardRow item={rated} now={new Date()} onWidgetChange={onWidgetChange} />)
+    expect(screen.getByRole("button", { name: "Fits today" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(screen.getByRole("button", { name: "Not today" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    )
+    // The choice is said in words beside the faces, not by the fill alone.
+    expect(screen.getByText("Fits today", { selector: "p" })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Fits today" }))
+    expect(onWidgetChange).toHaveBeenLastCalledWith({
+      ...item,
+      settings: { ...item.settings, ratings: [] }
+    })
+    vi.useRealTimers()
   })
 
   it("lets everything typed onto a card take its own direction", () => {

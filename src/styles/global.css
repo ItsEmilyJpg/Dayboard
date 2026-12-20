@@ -947,6 +947,73 @@ button.board-row__badge:active {
   content: none;
 }
 
+/* A quote card shares its body with the rating row, so the quote keeps the room above it and gives up a line to the row: three lines rather than four, ellipsized the same way, with the whole quote still offered on hover. */
+.board-row__body--quote {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.board-row__body--quote .quote-text {
+  -webkit-line-clamp: 3;
+}
+
+.quote-rating {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  /* The faces' own round targets pull back to the text's edge, so the first face lines up with the quote above it. */
+  margin-inline-start: -5px;
+}
+
+.quote-rating__faces {
+  display: flex;
+  gap: 2px;
+}
+
+.quote-rating__face {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  color: var(--card-tint-resolved);
+  cursor: pointer;
+  display: inline-flex;
+  block-size: 30px;
+  inline-size: 30px;
+  justify-content: center;
+  padding: 0;
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
+}
+
+.quote-rating__face:hover {
+  background: color-mix(in srgb, var(--card-accent-resolved) 14%, transparent);
+  color: var(--card-accent-resolved);
+}
+
+/* The chosen face takes the card's accent as a solid disc, the way a done habit day does. */
+.quote-rating__face[aria-pressed="true"] {
+  background: var(--card-accent-resolved);
+  color: var(--card-bg-resolved);
+}
+
+.quote-rating__label {
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A contrast theme drops the disc, so the chosen face is filled with the theme's own highlight. */
+@media (forced-colors: active) {
+  .quote-rating__face[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
 .board-row__value {
   font-size: clamp(2.6rem, 4.5vw, 3.8rem);
   font-variant-numeric: tabular-nums;
@@ -2073,6 +2140,259 @@ body:has(.board-row--overlay) .board-notice {
   }
   .modal-dialog__actions > button {
     padding-inline: 16px;
+  }
+}
+
+/* ── Quote ratings dialog ──────────────────────────────────────────────── */
+
+/* The dialog is plain chrome like every other, and only the marks that stand for ratings take the card's own accent, so the chart reads as that card's. */
+.ratings-dialog {
+  --rating-accent: var(--card-accent-light, var(--accent));
+}
+
+@media (prefers-color-scheme: dark) {
+  .ratings-dialog {
+    --rating-accent: var(--card-accent-dark, var(--accent));
+  }
+}
+
+/* Slate's accent is a gray, which the days it didn't fit are drawn in, so a slate card's chart takes the system accent instead. */
+.ratings-dialog[data-color-preset="slate"] {
+  --rating-accent: var(--accent);
+}
+
+.ratings-empty {
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0 0 28px;
+}
+
+.ratings-body {
+  display: grid;
+  gap: 20px;
+  margin-block-end: 28px;
+}
+
+.ratings-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ratings-total {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 0.92rem;
+  gap: 7px;
+}
+
+.ratings-total--fits > svg {
+  color: var(--rating-accent);
+}
+
+.ratings-total__count {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.ratings-chart {
+  margin: 0;
+}
+
+.ratings-chart__plot {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+/* The two faces at the chart's edge say which way is which: a fitting day rises toward the smile, a day it didn't fit drops toward the frown. */
+.ratings-chart__scale {
+  color: var(--quiet);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ratings-chart__weeks {
+  --half: 52px;
+  display: grid;
+  gap: 6px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+/* The middle line, between the weeks that leaned one way and the other. */
+.ratings-chart__weeks::before {
+  border-block-start: 1px solid var(--line-strong);
+  content: "";
+  inset: var(--half) 0 auto;
+  position: absolute;
+}
+
+/* Each week's column is its whole height, so its tooltip is easy to find above a short bar or an empty week. */
+.ratings-chart__week {
+  border-radius: 4px;
+  display: grid;
+  grid-template-rows: var(--half) var(--half);
+  padding-inline: 2px;
+  transition: background-color var(--t-fast);
+}
+
+.ratings-chart__week:hover {
+  background: var(--line);
+}
+
+.ratings-chart__half {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-block-size: 0;
+}
+
+/* Bars grow away from the middle line, with a sliver left either side of it so the line stays visible through a so-so week. */
+.ratings-chart__half--up {
+  justify-content: flex-end;
+  padding-block-end: 1px;
+}
+
+.ratings-chart__half--down {
+  justify-content: flex-start;
+  padding-block-start: 2px;
+}
+
+.ratings-chart__segment {
+  border-radius: 3px;
+  flex-shrink: 0;
+  min-block-size: 3px;
+}
+
+.ratings-chart__segment--fits {
+  background: var(--rating-accent);
+}
+
+.ratings-chart__segment--so-so {
+  background: color-mix(in srgb, var(--rating-accent) 35%, var(--quiet));
+}
+
+.ratings-chart__segment--not-today {
+  background: var(--muted);
+}
+
+.ratings-chart__axis {
+  color: var(--quiet);
+  display: flex;
+  font-size: 0.8rem;
+  justify-content: space-between;
+  margin-block-start: 8px;
+  padding-inline-start: 26px;
+}
+
+.ratings-quotes {
+  border-block-start: 1px solid var(--line);
+  margin-block-end: 28px;
+  padding-block-start: 22px;
+}
+
+.ratings-quotes__title {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin: 0 0 14px;
+  text-transform: uppercase;
+}
+
+.ratings-quotes__list {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ratings-quote {
+  align-items: center;
+  column-gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 6px;
+}
+
+.ratings-quote__text {
+  font-weight: 550;
+  grid-column: 1 / -1;
+  line-height: 1.4;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ratings-quote__bar {
+  block-size: 8px;
+  display: flex;
+  gap: 2px;
+  min-inline-size: 8px;
+}
+
+.ratings-quote__segment {
+  border-radius: 2px;
+  min-inline-size: 4px;
+}
+
+.ratings-quote__segment--fits {
+  background: var(--rating-accent);
+}
+
+.ratings-quote__segment--so-so {
+  background: color-mix(in srgb, var(--rating-accent) 35%, var(--quiet));
+}
+
+.ratings-quote__segment--not-today {
+  background: var(--muted);
+}
+
+.ratings-quote__counts {
+  color: var(--muted);
+  display: flex;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  gap: 12px;
+  margin: 0;
+}
+
+.ratings-quote__count {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* A contrast theme drops every background, which is all the bars are drawn with, so each takes a system color: Highlight for a fit, the text color for a miss, and a border for so-so. */
+@media (forced-colors: active) {
+  .ratings-chart__segment--fits,
+  .ratings-quote__segment--fits {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .ratings-chart__segment--not-today,
+  .ratings-quote__segment--not-today {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .ratings-chart__segment--so-so,
+  .ratings-quote__segment--so-so {
+    border: 1px solid CanvasText;
   }
 }
 

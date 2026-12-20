@@ -45,7 +45,15 @@ import {
   weekdayInitials,
   weekDays
 } from "~/lib/habit"
-import { cleanQuotes, dailyQuoteIndex } from "~/lib/quotes"
+import {
+  cleanQuotes,
+  dailyQuoteIndex,
+  QUOTE_SCORES,
+  rateQuote,
+  ratingFor,
+  scoreLabel,
+  type QuoteScore
+} from "~/lib/quotes"
 import {
   addTask,
   MAX_TASK_LENGTH,
@@ -148,7 +156,31 @@ const NoteField = ({
   )
 }
 
-const QuoteField = ({ item, now }: { item: QuoteWidget; now: Date }) => {
+// The three ratings are drawn as faces in the same line style as the rest of the card's icons: only the mouth changes, so the set reads as one scale.
+const SCORE_MOUTHS: Record<QuoteScore, string> = {
+  1: "M8.5 14.5a4.5 4.5 0 0 0 7 0",
+  0: "M9 15h6",
+  [-1]: "M8.5 16.5a4.5 4.5 0 0 1 7 0"
+}
+
+export const ScoreFace = ({ score, size = 20 }: { score: QuoteScore; size?: number }) => (
+  <svg aria-hidden="true" fill="none" height={size} viewBox="0 0 24 24" width={size}>
+    <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.7" />
+    <circle cx="9.2" cy="10" fill="currentColor" r="1.1" />
+    <circle cx="14.8" cy="10" fill="currentColor" r="1.1" />
+    <path d={SCORE_MOUTHS[score]} stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
+  </svg>
+)
+
+const QuoteField = ({
+  item,
+  now,
+  onWidgetChange
+}: {
+  item: QuoteWidget
+  now: Date
+  onWidgetChange?: WidgetChangeHandler | undefined
+}) => {
   const quotes = cleanQuotes(item.settings.quotes)
 
   // "open" rotation picks once per tab open; the seed is fixed for the mount so the board's per-second re-render never reshuffles it.
@@ -166,11 +198,43 @@ const QuoteField = ({ item, now }: { item: QuoteWidget; now: Date }) => {
     item.settings.rotation === "daily"
       ? dailyQuoteIndex(now, quotes.length)
       : Math.floor(openSeed * quotes.length) % quotes.length
+  const quote = quotes[index] ?? quotes[0]!
+  const rated = ratingFor(item.settings.ratings, now, quote)
+
+  const rate = (score: QuoteScore) => {
+    // The day is read from the clock at the press rather than the card's last tick, which can be a minute stale across midnight.
+    const ratings = rateQuote(item.settings.ratings, new Date(), quote, score)
+    void onWidgetChange?.({ ...item, settings: { ...item.settings, ratings } })
+  }
 
   return (
-    <blockquote className="quote-text" dir="auto" onPointerEnter={offerHiddenText}>
-      {quotes[index] ?? quotes[0]}
-    </blockquote>
+    <>
+      <blockquote className="quote-text" dir="auto" onPointerEnter={offerHiddenText}>
+        {quote}
+      </blockquote>
+      {/* A quiet row under the quote: how it lands today, one press, pressed again to take it back.
+          The chosen face's name stands beside the row so the choice is said in words, not by the fill alone. */}
+      <div className="quote-rating">
+        <div aria-label="How does this land today?" className="quote-rating__faces" role="group">
+          {QUOTE_SCORES.map(({ score, label }) => (
+            <button
+              aria-label={label}
+              aria-pressed={rated === score}
+              className="quote-rating__face"
+              key={score}
+              onClick={() => rate(score)}
+              title={label}
+              type="button"
+            >
+              <ScoreFace score={score} />
+            </button>
+          ))}
+        </div>
+        <p className="board-row__meta quote-rating__label">
+          {rated === null ? "How’s this today?" : scoreLabel(rated)}
+        </p>
+      </div>
+    </>
   )
 }
 
@@ -793,8 +857,8 @@ export const BoardRow = forwardRef<HTMLElement, BoardRowProps>(function BoardRow
 
   if (item.kind === "quote") {
     return (
-      <CardShell {...shell} bodyClassName="board-row__body--fill" ref={ref}>
-        <QuoteField item={item} now={now} />
+      <CardShell {...shell} bodyClassName="board-row__body--fill board-row__body--quote" ref={ref}>
+        <QuoteField item={item} now={now} onWidgetChange={onWidgetChange} />
       </CardShell>
     )
   }
