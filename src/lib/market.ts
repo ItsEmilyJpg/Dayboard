@@ -2,7 +2,7 @@ import { toDayKey } from "./habit"
 import type { CurrencyPeriod, StockPeriod } from "./types"
 
 // Quotes come straight from the browser to two public sources, with no key and no server of ours in between:
-// Yahoo Finance's chart endpoint for stocks, and Frankfurter (European Central Bank and other central-bank rates) for THB to CZK.
+// Yahoo Finance's chart endpoint for stocks, and Frankfurter (European Central Bank and other central-bank rates) for currency pairs.
 // Both hosts are listed in the manifest's `host_permissions`; nothing else leaves the page.
 
 export interface SeriesPoint {
@@ -25,6 +25,47 @@ export const PERIOD_LABELS: Record<StockPeriod | CurrencyPeriod, string> = {
 
 export const DEFAULT_SYMBOL = "ANT"
 export const DEFAULT_AMOUNT_THB = 800_000
+export const DEFAULT_FROM = "THB"
+export const DEFAULT_TO = "CZK"
+
+// The currencies Frankfurter publishes rates for, which is what the card can chart.
+export const CURRENCY_CODES: readonly string[] = [
+  "AUD",
+  "BRL",
+  "CAD",
+  "CHF",
+  "CNY",
+  "CZK",
+  "DKK",
+  "EUR",
+  "GBP",
+  "HKD",
+  "HUF",
+  "IDR",
+  "ILS",
+  "INR",
+  "ISK",
+  "JPY",
+  "KRW",
+  "MXN",
+  "MYR",
+  "NOK",
+  "NZD",
+  "PHP",
+  "PLN",
+  "RON",
+  "SEK",
+  "SGD",
+  "THB",
+  "TRY",
+  "USD",
+  "ZAR"
+]
+
+const CODE_PATTERN = /^[A-Z]{3}$/
+
+export const isCurrencyCode = (value: unknown): value is string =>
+  typeof value === "string" && CODE_PATTERN.test(value)
 
 const YAHOO_RANGES: Record<StockPeriod, { range: string; interval: string }> = {
   "1d": { range: "1d", interval: "5m" },
@@ -267,19 +308,22 @@ export const parseFrankfurter = (body: unknown): SeriesPoint[] => {
   return points.sort((a, b) => a.t - b.t)
 }
 
-export const currencyUrl = (from: string): string =>
-  `https://api.frankfurter.dev/v2/rates?base=THB&quotes=CZK&from=${from}`
+export const currencyUrl = (base: string, quote: string, from: string): string =>
+  `https://api.frankfurter.dev/v2/rates?base=${base}&quotes=${quote}&from=${from}`
 
-export const fetchBahtInCrowns = async (
+// What one unit of `base` costs in `quote`, a day at a time, from the given day on.
+export const fetchRates = async (
+  base: string,
+  quote: string,
   from: string,
   fetchImpl: typeof fetch = fetch,
   now = Date.now()
 ): Promise<Fetched<SeriesPoint[]>> => {
-  const fetched = await cachedJson(currencyUrl(from), fetchImpl, now)
+  const fetched = await cachedJson(currencyUrl(base, quote, from), fetchImpl, now)
   const points = parseFrankfurter(fetched.data)
 
   if (points.length === 0) {
-    throw new Error("No THB rates for that range.")
+    throw new Error(`No ${base} rates for that range.`)
   }
 
   return { ...fetched, data: points }
@@ -331,13 +375,13 @@ export interface TransferComparison {
 }
 
 export const compareTransfer = (
-  amountThb: number,
+  amount: number,
   thenRate: number,
   nowRate: number
 ): TransferComparison => ({
-  nowCzk: amountThb * nowRate,
-  thenCzk: amountThb * thenRate,
-  differenceCzk: amountThb * (nowRate - thenRate)
+  nowCzk: amount * nowRate,
+  thenCzk: amount * thenRate,
+  differenceCzk: amount * (nowRate - thenRate)
 })
 
 // --- Formatting -------------------------------------------------------------------------------

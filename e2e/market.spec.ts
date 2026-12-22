@@ -77,6 +77,34 @@ test("a currency card says whether sending baht now costs fewer crowns", async (
   await page.screenshot({ path: "test-results/market-cards.png" })
 })
 
+test("a currency card follows the pair chosen in its dialog", async ({
+  context,
+  page,
+  extensionId
+}) => {
+  await answerQuotes(context)
+  const asked: string[] = []
+  page.on("request", (request) => {
+    if (request.url().startsWith("https://api.frankfurter.dev/")) {
+      asked.push(request.url())
+    }
+  })
+  await openNewTab(page, extensionId)
+
+  await page.getByRole("button", { name: "Add widget" }).click()
+  await page.getByRole("button", { name: "Add currency" }).click()
+  await page.getByLabel("Name").fill("Euros")
+  await page.getByLabel("From", { exact: true }).selectOption("EUR")
+  await page.getByLabel("To", { exact: true }).selectOption("USD")
+  await page.getByRole("button", { name: "Save currency" }).click()
+  await page.getByRole("dialog").waitFor({ state: "hidden" })
+
+  const card = cardByTitle(page, "Euros")
+  await expect(card).toContainText("€800,000.00 at")
+  await expect(card.getByRole("img", { name: "EUR to USD rate chart" })).toBeVisible()
+  expect(asked.some((url) => url.includes("base=EUR&quotes=USD"))).toBe(true)
+})
+
 test("a card whose source is down says so instead of staying blank", async ({
   context,
   page,

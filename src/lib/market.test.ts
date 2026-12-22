@@ -7,7 +7,9 @@ import {
   clearMarketCache,
   compareTransfer,
   currencyStartDay,
+  currencyUrl,
   fetchStock,
+  isCurrencyCode,
   isDayKey,
   isValidSymbol,
   parseFrankfurter,
@@ -171,5 +173,20 @@ describe("fetchStock", () => {
 
     await expect(fetchStock("a b", "1m", fetchImpl)).rejects.toThrow()
     expect(fetchImpl).not.toHaveBeenCalled()
+  })
+})
+
+describe("currency pairs", () => {
+  it("asks for the pair it is given", () => {
+    expect(currencyUrl("EUR", "CZK", "2026-06-18")).toBe(
+      "https://api.frankfurter.dev/v2/rates?base=EUR&quotes=CZK&from=2026-06-18"
+    )
+  })
+
+  it("takes only three upper-case letters for a code", () => {
+    expect(isCurrencyCode("USD")).toBe(true)
+    expect(isCurrencyCode("usd")).toBe(false)
+    expect(isCurrencyCode("US")).toBe(false)
+    expect(isCurrencyCode(undefined)).toBe(false)
   })
 })

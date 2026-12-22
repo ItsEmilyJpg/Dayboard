@@ -13,6 +13,7 @@ import { normalizeHistory } from "./habit"
 import {
   CURRENCY_PERIODS,
   DEFAULT_AMOUNT_THB,
+  isCurrencyCode,
   DEFAULT_SYMBOL,
   STOCK_PERIODS,
   isDayKey,
@@ -185,17 +186,18 @@ const normalizeWidgetSettings = (
     case "attention":
       return {
         ...settings,
-        host: normalizeHost(text(settings["host"])),
-        user: text(settings["user"]).trim()
+        host: normalizeHost(text(settings["host"]))
       }
     case "currency": {
-      const { since, ...rest } = settings
+      const { since, from, to, ...rest } = settings
 
       return {
         ...rest,
         amount: span(settings["amount"], DEFAULT_AMOUNT_THB),
         period: CURRENCY_PERIODS.find((option) => option === settings["period"]) ?? "6m",
-        ...(isDayKey(since) ? { since } : {})
+        ...(isDayKey(since) ? { since } : {}),
+        ...(isCurrencyCode(from) ? { from } : {}),
+        ...(isCurrencyCode(to) ? { to } : {})
       }
     }
   }

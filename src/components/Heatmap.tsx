@@ -1,4 +1,6 @@
-import { levelOf, levelThresholds, type ActivityDay } from "~/lib/sources"
+import type { CSSProperties } from "react"
+
+import { intensityScale, type ActivityDay } from "~/lib/sources"
 
 const CELL = 12
 const GAP = 3
@@ -11,6 +13,18 @@ const WEEKDAY_LABELS: [number, string][] = [
   [2, "W"],
   [4, "F"]
 ]
+
+// The accent runs from a faint wash to full strength across the lower three quarters of the scale, then keeps going toward the text color for the busiest days: brighter on a dark card, darker on a light one.
+// That is what keeps the top of the range from being one flat shade.
+const cellStyle = (t: number): CSSProperties => {
+  const body = Math.min(t, 0.7) / 0.7
+  const top = t > 0.7 ? (t - 0.7) / 0.3 : 0
+
+  return {
+    fill: `color-mix(in srgb, var(--card-accent-resolved), var(--text) ${Math.round(top * 55)}%)`,
+    fillOpacity: Number((0.2 + body * 0.8).toFixed(3))
+  }
+}
 
 const monthOf = (day: string) => Number(day.slice(5, 7)) - 1
 
@@ -50,7 +64,7 @@ export const Heatmap = ({
   onHover?: (day: string | null) => void
   onPin?: (day: string) => void
 }) => {
-  const thresholds = levelThresholds(weeks)
+  const intensity = intensityScale(weeks)
   const width = LEFT + weeks.length * PITCH
   const height = TOP + 7 * PITCH
 
@@ -110,13 +124,14 @@ export const Heatmap = ({
           week.map((day, row) =>
             day ? (
               <rect
-                className={`heatmap__cell heatmap__cell--l${levelOf(day.total, thresholds)}${day.day === selected ? " heatmap__cell--selected" : ""}`}
+                className={`heatmap__cell${day.total > 0 ? " heatmap__cell--active" : ""}${day.day === selected ? " heatmap__cell--selected" : ""}`}
                 height={CELL}
                 onClick={() => onPin?.(day.day)}
                 onPointerEnter={() => onHover?.(day.day)}
                 onPointerLeave={() => onHover?.(null)}
                 key={day.day}
                 rx={2.5}
+                style={day.total > 0 ? cellStyle(intensity(day.total)) : undefined}
                 width={CELL}
                 x={LEFT + column * PITCH}
                 y={TOP + row * PITCH}

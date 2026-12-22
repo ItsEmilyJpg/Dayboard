@@ -154,8 +154,12 @@ export interface StockWidget extends WidgetBase {
 export interface CurrencyWidget extends WidgetBase {
   kind: "currency"
   settings: {
-    /** What is to be sent, in Thai baht. */
+    /** What is to be sent, in the currency sent from. */
     amount: number
+    /** Currency sent from (ISO 4217, upper case); Thai baht when absent, as every card up to this field was. */
+    from?: string | undefined
+    /** Currency received; Czech crowns when absent. */
+    to?: string | undefined
     period: CurrencyPeriod
     /** Local day (YYYY-MM-DD) the cost is compared with; the start of the chart's period when empty. */
     since?: string | undefined
@@ -176,9 +180,8 @@ export interface ActivityWidget extends WidgetBase {
 export interface AttentionWidget extends WidgetBase {
   kind: "attention"
   settings: {
-    /** Host of the GitLab to ask what is waiting on you. */
+    /** Host of the GitLab whose to-do list is read, such as gitlab.example.com. */
     host: string
-    user: string
   }
 }
 

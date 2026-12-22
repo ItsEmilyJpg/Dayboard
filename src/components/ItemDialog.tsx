@@ -9,7 +9,10 @@ import {
   resolveCountdown
 } from "~/lib/time"
 import {
+  CURRENCY_CODES,
   CURRENCY_PERIODS,
+  DEFAULT_FROM,
+  DEFAULT_TO,
   PERIOD_LABELS,
   STOCK_PERIODS,
   isDayKey,
@@ -56,6 +59,14 @@ const toDraft = (item: Widget | null): Widget | null =>
 // A date field takes a year of up to six digits unless it is given a latest date, and a stored target is read back as a four-digit one.
 // Left open, a slip to 20260 kept the dialog's old target and saved it without a word; with a limit the field stops at four digits, and a longer year that arrives some other way is held by native validation.
 const LATEST_DATE_TIME = "9999-12-31T23:59"
+
+// A code the board holds but the list lacks (from an import, say) stays choosable so opening the dialog doesn't change it.
+const currencyOptions = (current: string) =>
+  (CURRENCY_CODES.includes(current) ? CURRENCY_CODES : [current, ...CURRENCY_CODES]).map((code) => (
+    <option key={code} value={code}>
+      {code}
+    </option>
+  ))
 
 export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemDialogProps) => {
   // What the dialog opened on, which for a repeating countdown is the occurrence its card shows rather than the item itself.
@@ -211,8 +222,7 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
         ? {
             ...edited,
             settings: {
-              host: normalizeHost(edited.settings.host),
-              user: edited.settings.user.trim()
+              host: normalizeHost(edited.settings.host)
             }
           }
         : edited.kind === "countdown" &&
@@ -281,6 +291,23 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
     patchSettings("currency", { amount: Number.isFinite(value) ? Math.max(0, value) : 0 })
   }
 
+  // Both ends can't be the same currency, so choosing the other end's swaps it.
+  const updateCurrencyEnd = (end: "from" | "to", code: string) => {
+    if (draft.kind !== "currency") {
+      return
+    }
+
+    const current = {
+      from: draft.settings.from ?? DEFAULT_FROM,
+      to: draft.settings.to ?? DEFAULT_TO
+    }
+    const other = end === "from" ? "to" : "from"
+    patchSettings("currency", {
+      [end]: code,
+      ...(current[other] === code ? { [other]: current[end] } : {})
+    })
+  }
+
   const updateCurrencyPeriod = (period: string) => {
     patchSettings("currency", { period: period as CurrencyPeriod })
   }
@@ -297,12 +324,8 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
     }
   }
 
-  const updateGitlabUser = (value: string) => {
-    if (draft.kind === "activity") {
-      patchSettings("activity", { gitlabUser: value })
-    } else {
-      patchSettings("attention", { user: value })
-    }
+  const updateGitlabUser = (gitlabUser: string) => {
+    patchSettings("activity", { gitlabUser })
   }
 
   // Clearing the day is a real choice: the cost is then compared with the start of the chart's period.
@@ -493,7 +516,25 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
             {draft.kind === "currency" ? (
               <>
                 <label className="form-label-group">
-                  <span>Amount to send (THB)</span>
+                  <span>From</span>
+                  <select
+                    onChange={(event) => updateCurrencyEnd("from", event.currentTarget.value)}
+                    value={draft.settings.from ?? DEFAULT_FROM}
+                  >
+                    {currencyOptions(draft.settings.from ?? DEFAULT_FROM)}
+                  </select>
+                </label>
+                <label className="form-label-group">
+                  <span>To</span>
+                  <select
+                    onChange={(event) => updateCurrencyEnd("to", event.currentTarget.value)}
+                    value={draft.settings.to ?? DEFAULT_TO}
+                  >
+                    {currencyOptions(draft.settings.to ?? DEFAULT_TO)}
+                  </select>
+                </label>
+                <label className="form-label-group">
+                  <span>Amount to send ({draft.settings.from ?? DEFAULT_FROM})</span>
                   <input
                     min={0}
                     onChange={(event) => updateAmount(event.currentTarget.valueAsNumber)}
@@ -553,8 +594,8 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
                 </label>
                 <p className="form-note">
                   Optional. Pick the day you first looked at the price and the card says whether
-                  sending today costs more or fewer crowns than it would have then; leave it empty
-                  to compare with the start of the period. Rates come from Frankfurter.
+                  sending today costs more or less than it would have then; leave it empty to
+                  compare with the start of the period. Rates come from Frankfurter.
                 </p>
               </>
             ) : null}
@@ -590,23 +631,26 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
                     }
                   />
                 </label>
-                <label className="form-label-group">
-                  <span>GitLab username</span>
-                  <input
-                    autoCapitalize="none"
-                    onChange={(event) => updateGitlabUser(event.currentTarget.value)}
-                    pattern="[A-Za-z0-9_.\-]+"
-                    spellCheck={false}
-                    title="Your GitLab username, as in your profile address"
-                    type="text"
-                    value={
-                      draft.kind === "activity" ? draft.settings.gitlabUser : draft.settings.user
-                    }
-                  />
-                </label>
+                {draft.kind === "activity" ? (
+                  <label className="form-label-group">
+                    <span>GitLab username</span>
+                    <input
+                      autoCapitalize="none"
+                      onChange={(event) => updateGitlabUser(event.currentTarget.value)}
+                      pattern="[A-Za-z0-9_.\-]+"
+                      spellCheck={false}
+                      title="Your GitLab username, as in your profile address"
+                      type="text"
+                      value={draft.settings.gitlabUser}
+                    />
+                  </label>
+                ) : null}
                 <p className="form-note">
                   {draft.kind === "activity"
                     ? "Leave either one empty to show only the other. "
+                    : ""}
+                  {draft.kind === "attention"
+                    ? "Shows the to-dos on your GitLab home page, by reason. "
                     : ""}
                   Nothing is stored but these names: the card reads GitHub and GitLab with the
                   sessions your browser already has, so sign in there as usual. The first time, the
