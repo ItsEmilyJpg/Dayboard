@@ -74,12 +74,17 @@ test("new tab page renders the default widgets and editing controls", async ({
   ).toEqual([
     "Add clock",
     "Add countdown",
+    "Add dates",
     "Add timer",
     "Add stopwatch",
     "Add note",
     "Add todo",
     "Add habit",
-    "Add quote"
+    "Add quote",
+    "Add stock",
+    "Add currency",
+    "Add activity",
+    "Add gitlab"
   ])
   // A countdown runs to a date and a timer through a length of time, and their lines say which is which.
   await expect(page.getByRole("button", { name: "Add countdown" })).toHaveAccessibleDescription(
@@ -1538,6 +1543,165 @@ test("a habit dot fills in a day that was missed", async ({ page, extensionId })
   await expect(page.locator(".board-row--dragging")).toHaveCount(0)
 
   expect(await readWidgetSettings(page, "Read")).toEqual({ history: ["2026-03-02", "2026-03-03"] })
+})
+
+test("a dates card counts to several named dates, and shows them all", async ({
+  page,
+  extensionId
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T11:16:00Z"))
+  await openNewTab(page, extensionId)
+
+  await page.getByRole("button", { name: "Add widget" }).click()
+  await page.getByRole("button", { name: "Add dates" }).click()
+  const dialog = page.getByRole("dialog", { name: "Add dates" })
+  // A title that wraps leaves the rows the least room they get.
+  await dialog.getByLabel("Name").fill("Every doctor I have to see before the end of next spring")
+
+  const visits = [
+    ["Checkup", "2027-03-30T12:00"],
+    ["Dentist", "2027-01-07T14:30"],
+    ["Blood test", "2026-12-21T08:00"],
+    ["Endocrinology at the university hospital", "2026-12-24T09:00"]
+  ] as const
+
+  for (const [index, [what, when]] of visits.entries()) {
+    if (index > 0) {
+      await dialog.getByRole("button", { name: "Add another" }).click()
+    }
+
+    const row = dialog.getByRole("group", { name: `Date ${index + 1}` })
+    await row.getByLabel("What").fill(what)
+    await row.getByLabel("When").fill(when)
+  }
+
+  await dialog.getByRole("button", { name: "Save dates" }).click()
+  await dialog.waitFor({ state: "hidden" })
+  await page.reload()
+
+  const card = cardByTitle(page, "Every doctor")
+  // What comes next leads, and what has been goes last.
+  await expect(card.locator(".dates-entry__name")).toHaveText([
+    "Endocrinology at the university hospital",
+    "Dentist",
+    "Checkup",
+    "Blood test"
+  ])
+  await expect(card.locator(".dates-entry__left")).toHaveText([
+    "Tomorrow",
+    "15 days",
+    "97 days",
+    "2 days ago"
+  ])
+
+  // Every row is whole at every width: inside the card, with its count inside the row.
+  for (const width of [1440, 800, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    const fits = await card.evaluate((node) => {
+      const frame = node.getBoundingClientRect()
+
+      return [...node.querySelectorAll(".dates-entry")].every((entry) => {
+        const left = entry.querySelector(".dates-entry__left")!.getBoundingClientRect()
+        const name = entry.querySelector(".dates-entry__name")!.getBoundingClientRect()
+
+        return left.bottom < frame.bottom && left.right < frame.right && name.width > 60
+      })
+    })
+    expect(fits, `at ${width}px`).toBe(true)
+  }
+
+  // Dropping one in the dialog takes it off the card.
+  await openWidgetMenu(page, "Every doctor")
+  await page.getByRole("menuitem", { name: /^Edit/ }).click()
+  await page.getByRole("button", { name: "Remove Blood test" }).click()
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect(card.locator(".dates-entry")).toHaveCount(3)
+})
+
+test("a dates card past four dates is two rows tall, and shows a full list whole", async ({
+  page,
+  extensionId
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T11:16:00Z"))
+  await openNewTab(page, extensionId)
+
+  await page.getByRole("button", { name: "Add widget" }).click()
+  await page.getByRole("button", { name: "Add dates" }).click()
+  const dialog = page.getByRole("dialog", { name: "Add dates" })
+  await dialog.getByLabel("Name").fill("Every doctor I have to see before the end of next spring")
+
+  const fillRow = async (number: number) => {
+    const row = dialog.getByRole("group", { name: `Date ${number}`, exact: true })
+    await row.getByLabel("What").fill(`Visit ${number}`)
+    await row.getByLabel("When").fill(`2027-01-${String(number).padStart(2, "0")}T09:00`)
+  }
+
+  await fillRow(1)
+  for (let number = 2; number <= 12; number += 1) {
+    await dialog.getByRole("button", { name: "Add another" }).click()
+    await fillRow(number)
+  }
+
+  // The card holds twelve, and the button goes rather than sitting there disabled.
+  await expect(dialog.getByRole("button", { name: "Add another" })).toHaveCount(0)
+  await dialog.getByRole("button", { name: "Save dates" }).click()
+  await dialog.waitFor({ state: "hidden" })
+  await page.reload()
+
+  const card = cardByTitle(page, "Every doctor")
+  await expect(card.locator(".dates-entry")).toHaveCount(12)
+
+  for (const width of [1440, 800, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    const { height, room } = await card.evaluate((node) => ({
+      height: node.getBoundingClientRect().height,
+      room:
+        node.getBoundingClientRect().bottom -
+        node.querySelector(".dates-entry:last-child")!.getBoundingClientRect().bottom
+    }))
+    // Two cards of 240px and the board's gap between them.
+    expect(height, `at ${width}px`).toBe(508)
+    expect(room, `at ${width}px`).toBeGreaterThan(16)
+  }
+})
+
+test("a dates card is split in two by duplicating it", async ({ page, extensionId }) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T11:16:00Z"))
+  await openNewTab(page, extensionId)
+
+  await page.getByRole("button", { name: "Add widget" }).click()
+  await page.getByRole("button", { name: "Add dates" }).click()
+  const dialog = page.getByRole("dialog", { name: "Add dates" })
+  await dialog.getByLabel("Name").fill("Doctors")
+  await dialog.getByRole("group", { name: "Date 1" }).getByLabel("What").fill("Dentist")
+  await dialog.getByRole("button", { name: "Add another" }).click()
+  await dialog.getByRole("group", { name: "Date 2" }).getByLabel("What").fill("Haircut")
+  await dialog.getByRole("button", { name: "Save dates" }).click()
+  await dialog.waitFor({ state: "hidden" })
+  await addWidget(page, "todo", "After it")
+
+  // Cancelled, the copy never reaches the board.
+  await openWidgetMenu(page, "Doctors")
+  await page.getByRole("menuitem", { name: "Duplicate Doctors" }).click()
+  await expect(dialog.getByLabel("Name")).toHaveValue("Doctors")
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(cardByTitle(page, "Doctors")).toHaveCount(1)
+
+  await openWidgetMenu(page, "Doctors")
+  await page.getByRole("menuitem", { name: "Duplicate Doctors" }).click()
+  await dialog.getByLabel("Name").fill("Everyday")
+  await dialog.getByRole("button", { name: "Remove Dentist" }).click()
+  await dialog.getByRole("button", { name: "Save dates" }).click()
+  await dialog.waitFor({ state: "hidden" })
+  await page.reload()
+
+  await expect(cardByTitle(page, "Everyday").locator(".dates-entry__name")).toHaveText(["Haircut"])
+  await expect(cardByTitle(page, "Doctors").locator(".dates-entry")).toHaveCount(2)
+  // Beside the card it came from, not at the end of the board.
+  const titles = await page.locator(".board-row__title").allTextContents()
+  expect(titles.slice(-3)).toEqual(["Doctors", "Everyday", "After it"])
 })
 
 test("a todo list fills up on the card, persists, and clears again", async ({

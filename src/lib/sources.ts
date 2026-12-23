@@ -198,12 +198,17 @@ export const fetchGitlabActivity = (
   )
 }
 
+// What GitLab's home page calls "Items that need your attention" is its to-do list sorted by why each item is there, not a count of merge requests:
+// a review someone asked for, a merge request assigned to you, a failed build, a conflict, a review someone submitted on yours.
+// Each is the number of pending to-dos of that kind, and the total is every pending to-do, whatever its reason, which is the page's "All" tab.
 export interface Attention {
   reviewRequested: number
   assigned: number
-  todos: number
   buildFailed: number
   unmergeable: number
+  reviewSubmitted: number
+  /** Every pending to-do, including the kinds above. */
+  all: number
 }
 
 const listCount = async (host: string, path: string, fetchImpl: typeof fetch): Promise<number> => {
@@ -218,97 +223,42 @@ const listCount = async (host: string, path: string, fetchImpl: typeof fetch): P
   return Array.isArray(rows) ? rows.length : 0
 }
 
-interface MergeRequestStub {
-  iid: number
-  project_id: number
-  has_conflicts?: boolean
-}
-
-const isStub = (value: unknown): value is MergeRequestStub =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as MergeRequestStub).iid === "number" &&
-  typeof (value as MergeRequestStub).project_id === "number"
-
-// "Review requested" leaves out drafts and what you have already approved; "Build failed" and "Unmergeable" are about the merge requests you wrote.
-// The pipeline status is only on a merge request fetched by itself, so each of yours open is read once, capped so a long list can't turn a new tab into a crowd of requests.
-const OWN_MERGE_REQUEST_CAP = 30
-
+// The to-do list is the signed-in person's own, so the host is all it needs.
 export const fetchGitlabAttention = (
   host: string,
-  user: string,
   fetchImpl: typeof fetch = fetch,
   now = Date.now()
 ): Promise<Fetched<Attention>> => {
-  if (!host || !isGitlabUser(user)) {
-    return Promise.reject(new Error("Name your GitLab host and username."))
+  if (!host) {
+    return Promise.reject(new Error("Name your GitLab host."))
   }
 
-  const name = encodeURIComponent(user.trim())
+  const pending = (action?: string) =>
+    listCount(
+      host,
+      `/api/v4/todos?state=pending&per_page=1${action ? `&action=${action}` : ""}`,
+      fetchImpl
+    )
 
   return cached(
-    `gitlab-attention:${host}:${user.trim()}`,
+    `gitlab-attention:${host}`,
     async () => {
-      const [reviewRequested, assigned, todos, own] = await Promise.all([
-        listCount(
-          host,
-          `/api/v4/merge_requests?scope=all&state=opened&wip=no&reviewer_username=${name}&not[approved_by_usernames][]=${name}&per_page=1`,
-          fetchImpl
-        ),
-        listCount(
-          host,
-          `/api/v4/merge_requests?scope=all&state=opened&assignee_username=${name}&per_page=1`,
-          fetchImpl
-        ),
-        listCount(host, "/api/v4/todos?state=pending&per_page=1", fetchImpl),
-        gitlabFetch(
-          host,
-          `/api/v4/merge_requests?scope=all&state=opened&author_username=${name}&per_page=${OWN_MERGE_REQUEST_CAP}`,
-          fetchImpl
-        ).then((response) => response.json() as Promise<unknown>)
-      ])
+      const [reviewRequested, assigned, buildFailed, unmergeable, reviewSubmitted, all] =
+        await Promise.all([
+          pending("review_requested"),
+          pending("assigned"),
+          pending("build_failed"),
+          pending("unmergeable"),
+          pending("review_submitted"),
+          pending()
+        ])
 
-      const mine = (Array.isArray(own) ? own : []).filter(isStub).slice(0, OWN_MERGE_REQUEST_CAP)
-
-      const details = await Promise.all(
-        mine.map(async (stub) => {
-          const response = await gitlabFetch(
-            host,
-            `/api/v4/projects/${stub.project_id}/merge_requests/${stub.iid}`,
-            fetchImpl
-          )
-          const detail = (await response.json()) as {
-            has_conflicts?: boolean
-            head_pipeline?: { status?: string } | null
-            pipeline?: { status?: string } | null
-          }
-
-          return {
-            failed: (detail.head_pipeline ?? detail.pipeline)?.status === "failed",
-            conflicts: detail.has_conflicts === true
-          }
-        })
-      )
-
-      return {
-        reviewRequested,
-        assigned,
-        todos,
-        buildFailed: details.filter((detail) => detail.failed).length,
-        unmergeable: details.filter((detail) => detail.conflicts).length
-      }
+      return { reviewRequested, assigned, buildFailed, unmergeable, reviewSubmitted, all }
     },
     now,
     5 * 60 * 1000
   )
 }
-
-export const attentionTotal = (attention: Attention): number =>
-  attention.reviewRequested +
-  attention.assigned +
-  attention.todos +
-  attention.buildFailed +
-  attention.unmergeable
 
 // --- Heat map ---------------------------------------------------------------------------------
 
@@ -371,27 +321,41 @@ export const sumCounts = (weeks: (ActivityDay | null)[][]) =>
     { github: 0, gitlab: 0 }
   )
 
-// Four shades above empty, cut at the quartiles of the days that had anything, so a quiet year and a busy one both use the whole range.
-export const levelThresholds = (weeks: (ActivityDay | null)[][]): [number, number, number] => {
+// How strong a day's square is drawn, from 0 (the least busy day that had anything) to 1 (the busiest).
+// Half is the day's rank among the busy days and half is where it sits on a log scale, so a year of ordinary days and a few huge ones still tell apart:
+// rank alone would make 102 and 103 look different, and a linear scale would paint everything below the biggest day the same pale shade.
+export const intensityScale = (weeks: (ActivityDay | null)[][]): ((total: number) => number) => {
   const busy = weeks
     .flat()
     .flatMap((day) => (day && day.total > 0 ? [day.total] : []))
     .sort((a, b) => a - b)
 
-  if (busy.length === 0) {
-    return [1, 2, 3]
+  if (busy.length < 2) {
+    return () => 1
   }
 
-  const at = (fraction: number) =>
-    busy[Math.min(busy.length - 1, Math.floor(busy.length * fraction))]!
+  const max = busy[busy.length - 1]!
+  const logMax = Math.log1p(max)
 
-  return [at(0.25), at(0.5), at(0.75)]
+  return (total) => {
+    // The middle of the run of days with this same total, as a fraction of the busy days.
+    let below = 0
+    let equal = 0
+
+    for (const value of busy) {
+      if (value < total) {
+        below += 1
+      } else if (value === total) {
+        equal += 1
+      }
+    }
+
+    const rank = (below + (equal - 1) / 2) / (busy.length - 1)
+    const scale = logMax === 0 ? 1 : Math.log1p(total) / logMax
+
+    return Math.min(1, Math.max(0, 0.5 * rank + 0.5 * scale))
+  }
 }
-
-export const levelOf = (
-  total: number,
-  [one, two, three]: [number, number, number]
-): 0 | 1 | 2 | 3 | 4 => (total <= 0 ? 0 : total < one ? 1 : total < two ? 2 : total < three ? 3 : 4)
 
 export interface ActivityStats {
   /** Days with at least one contribution. */

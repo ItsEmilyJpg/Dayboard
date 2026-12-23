@@ -70,6 +70,7 @@ describe("widgetClockGranularity", () => {
   it("gives clocks and countdowns the minute they print", () => {
     expect(widgetClockGranularity(widget("clock", { timeZone: "" }))).toBe("minute")
     expect(widgetClockGranularity(widget("countdown", { targetAt: "" }))).toBe("minute")
+    expect(widgetClockGranularity(widget("dates", { dates: [] }))).toBe("minute")
   })
 
   it("gives a stopwatch or timer seconds only while it runs", () => {

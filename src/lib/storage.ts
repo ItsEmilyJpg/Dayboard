@@ -9,6 +9,7 @@ import {
   type UnknownWidget,
   type Widget
 } from "./types"
+import { normalizeDates } from "./dates"
 import { normalizeHistory } from "./habit"
 import {
   CURRENCY_PERIODS,
@@ -130,6 +131,8 @@ const normalizeWidgetSettings = (
       return { ...settings, timeZone: text(settings["timeZone"]) }
     case "countdown":
       return normalizeCountdown(settings)
+    case "dates":
+      return { ...settings, dates: normalizeDates(settings["dates"]) }
     case "note":
       return { ...settings, text: text(settings["text"]) }
     case "quote":
@@ -191,8 +194,7 @@ const normalizeWidgetSettings = (
     case "attention":
       return {
         ...settings,
-        host: normalizeHost(text(settings["host"])),
-        user: text(settings["user"]).trim()
+        host: normalizeHost(text(settings["host"]))
       }
     case "currency": {
       const { since, from, to, ...rest } = settings

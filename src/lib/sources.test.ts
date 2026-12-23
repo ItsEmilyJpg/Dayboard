@@ -5,13 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SignInRequired, clearMarketCache } from "./market"
 import {
   activityStats,
-  attentionTotal,
   buildActivityWeeks,
   fetchGithubActivity,
   fetchGitlabActivity,
   fetchGitlabAttention,
-  levelOf,
-  levelThresholds,
+  intensityScale,
   normalizeHost,
   parseGithubContributions,
   parseGitlabCalendar,
@@ -96,17 +94,33 @@ describe("the activity weeks", () => {
     expect(sumCounts(weeks)).toEqual({ github: 4, gitlab: 1 })
   })
 
-  it("shades by quartiles of the busy days", () => {
-    const weeks = buildActivityWeeks(
-      { "2026-12-14": 1, "2026-12-13": 2, "2026-12-12": 5, "2026-12-11": 20 },
-      {},
-      today
-    )
-    const thresholds = levelThresholds(weeks)
+  it("tells busy days apart all the way up, not just into four bands", () => {
+    const counts: Record<string, number> = {}
+    const base = new Date(2026, 11, 14)
 
-    expect(levelOf(0, thresholds)).toBe(0)
-    expect(levelOf(20, thresholds)).toBe(4)
-    expect(levelOf(1, thresholds)).toBeLessThanOrEqual(levelOf(5, thresholds))
+    // Thirty days from 1 to 30, then a few huge ones.
+    for (let day = 0; day < 30; day += 1) {
+      const date = new Date(base)
+      date.setDate(base.getDate() - day)
+      counts[date.toISOString().slice(0, 10)] = day + 1
+    }
+
+    counts["2026-11-01"] = 400
+    const weeks = buildActivityWeeks(counts, {}, base)
+    const intensity = intensityScale(weeks)
+
+    expect(intensity(1)).toBeLessThan(intensity(10))
+    expect(intensity(10)).toBeLessThan(intensity(25))
+    expect(intensity(25)).toBeLessThan(intensity(30))
+    expect(intensity(30)).toBeLessThan(intensity(400))
+    expect(intensity(400)).toBeLessThanOrEqual(1)
+    expect(intensity(1)).toBeGreaterThanOrEqual(0)
+  })
+
+  it("draws a lone busy day at full strength", () => {
+    const weeks = buildActivityWeeks({ "2026-12-14": 3 }, {}, new Date(2026, 11, 14))
+
+    expect(intensityScale(weeks)(3)).toBe(1)
   })
 })
 
@@ -149,53 +163,39 @@ describe("fetching", () => {
     ).rejects.toBeInstanceOf(SignInRequired)
   })
 
-  it("counts what waits on the person, and which of their own merge requests are red or conflicted", async () => {
+  it("counts the pending to-dos by reason, as the GitLab home page does", async () => {
+    const seen: string[] = []
+    const totals: Record<string, string> = {
+      review_requested: "2",
+      assigned: "1",
+      build_failed: "0",
+      unmergeable: "1",
+      review_submitted: "3"
+    }
+
     const fetchImpl = vi.fn((input: RequestInfo | URL) => {
-      const url = String(input)
+      const url = new URL(String(input))
+      seen.push(url.pathname)
+      const action = url.searchParams.get("action")
 
-      if (url.includes("reviewer_username")) {
-        return Promise.resolve(reply([], { headers: { "x-total": "2" } }))
-      }
+      expect(url.searchParams.get("state")).toBe("pending")
 
-      if (url.includes("assignee_username")) {
-        return Promise.resolve(reply([], { headers: { "x-total": "1" } }))
-      }
-
-      if (url.includes("/todos")) {
-        return Promise.resolve(reply([], { headers: { "x-total": "4" } }))
-      }
-
-      if (url.includes("author_username")) {
-        return Promise.resolve(
-          reply([
-            { iid: 1, project_id: 10 },
-            { iid: 2, project_id: 10 },
-            { iid: 3, project_id: 11 }
-          ])
-        )
-      }
-
-      if (url.endsWith("/projects/10/merge_requests/1")) {
-        return Promise.resolve(reply({ head_pipeline: { status: "failed" }, has_conflicts: false }))
-      }
-
-      if (url.endsWith("/projects/10/merge_requests/2")) {
-        return Promise.resolve(reply({ head_pipeline: { status: "success" }, has_conflicts: true }))
-      }
-
-      return Promise.resolve(reply({ head_pipeline: null, has_conflicts: false }))
+      return Promise.resolve(
+        reply([], { headers: { "x-total": action ? (totals[action] ?? "0") : "9" } })
+      )
     }) as unknown as typeof fetch
 
-    const { data } = await fetchGitlabAttention("gitlab.example.com", "me", fetchImpl, 1_000)
+    const { data } = await fetchGitlabAttention("gitlab.example.com", fetchImpl, 1_000)
 
     expect(data).toEqual({
       reviewRequested: 2,
       assigned: 1,
-      todos: 4,
-      buildFailed: 1,
-      unmergeable: 1
+      buildFailed: 0,
+      unmergeable: 1,
+      reviewSubmitted: 3,
+      all: 9
     })
-    expect(attentionTotal(data)).toBe(9)
+    expect(new Set(seen)).toEqual(new Set(["/api/v4/todos"]))
   })
 
   it("treats a 401 as a sign-in, not an outage", async () => {
@@ -203,9 +203,9 @@ describe("fetching", () => {
       Promise.resolve(reply({ message: "401 Unauthorized" }, { status: 401 }))
     ) as unknown as typeof fetch
 
-    await expect(
-      fetchGitlabAttention("gitlab.example.com", "me", fetchImpl)
-    ).rejects.toBeInstanceOf(SignInRequired)
+    await expect(fetchGitlabAttention("gitlab.example.com", fetchImpl)).rejects.toBeInstanceOf(
+      SignInRequired
+    )
   })
 })
 

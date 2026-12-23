@@ -291,7 +291,17 @@ describe("normalizing widgets read from storage or an import", () => {
         chime: true
       }),
       widget("habit", { history: ["2026-07-08", "2026-07-09"] }),
-      widget("todo", { tasks: [{ id: "a", text: "Call the vet", done: true }] })
+      widget("todo", { tasks: [{ id: "a", text: "Call the vet", done: true }] }),
+      widget("dates", {
+        dates: [
+          {
+            id: "a",
+            name: "Dentist",
+            targetAt: "2027-01-07T14:30:00.000Z",
+            timeZone: "Europe/Prague"
+          }
+        ]
+      })
     ]
 
     expect(await parse(written)).toEqual(written)
@@ -309,7 +319,8 @@ describe("normalizing widgets read from storage or an import", () => {
         { id: "rated-quote" }
       ),
       widget("stopwatch", { running: true, elapsedMs: "y", startedAt: "x" }),
-      widget("timer", { durationMs: -1, running: true, remainingMs: Number.NaN, endsAt: null })
+      widget("timer", { durationMs: -1, running: true, remainingMs: Number.NaN, endsAt: null }),
+      widget("dates", { dates: { first: "Dentist" } })
     ])
 
     expect(widgets.map((entry) => entry.settings)).toEqual([
@@ -319,7 +330,8 @@ describe("normalizing widgets read from storage or an import", () => {
       { quotes: ["One", "Three"], rotation: "daily" },
       { quotes: [], rotation: "daily", ratings: [] },
       { running: false, elapsedMs: 0, startedAt: null },
-      { durationMs: 300_000, running: false, remainingMs: 300_000, endsAt: null }
+      { durationMs: 300_000, running: false, remainingMs: 300_000, endsAt: null },
+      { dates: [] }
     ])
   })
 

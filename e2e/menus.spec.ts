@@ -365,11 +365,11 @@ test("the add menu takes the same arrow keys as a card's menu", async ({ page, e
 
   // The ends wrap, and Home and End reach them in one press.
   await page.keyboard.press("ArrowUp")
-  await expect(item("quote")).toBeFocused()
+  await expect(item("gitlab")).toBeFocused()
   await page.keyboard.press("ArrowDown")
   await expect(item("clock")).toBeFocused()
   await page.keyboard.press("End")
-  await expect(item("quote")).toBeFocused()
+  await expect(item("gitlab")).toBeFocused()
   await page.keyboard.press("Home")
   await expect(item("clock")).toBeFocused()
 
@@ -382,11 +382,11 @@ test("the add menu takes the same arrow keys as a card's menu", async ({ page, e
 
   // Up opens it from the other end.
   await page.keyboard.press("ArrowUp")
-  await expect(item("quote")).toBeFocused()
+  await expect(item("gitlab")).toBeFocused()
 
   // And the kind under focus is still chosen with Enter.
   await page.keyboard.press("ArrowUp")
-  await expect(item("habit")).toBeFocused()
+  await expect(item("activity")).toBeFocused()
   await page.keyboard.press("Enter")
-  await expect(page.getByRole("dialog", { name: "Add habit" })).toBeVisible()
+  await expect(page.getByRole("dialog", { name: "Add activity" })).toBeVisible()
 })

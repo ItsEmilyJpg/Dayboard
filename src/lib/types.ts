@@ -1,9 +1,11 @@
+import type { DateEntry } from "./dates"
 import type { QuoteRating } from "./quotes"
 import type { TodoTask } from "./todo"
 
 export type WidgetKind =
   | "clock"
   | "countdown"
+  | "dates"
   | "note"
   | "quote"
   | "stopwatch"
@@ -76,6 +78,14 @@ export interface CountdownWidget extends WidgetBase {
      * A countdown saved before this was recorded has none, and reads as the instants it holds.
      */
     timeZone?: string | undefined
+  }
+}
+
+export interface DatesWidget extends WidgetBase {
+  kind: "dates"
+  settings: {
+    /** A few named countdowns, in the order they were written; the card sorts them by what comes next. */
+    dates: DateEntry[]
   }
 }
 
@@ -186,15 +196,15 @@ export interface ActivityWidget extends WidgetBase {
 export interface AttentionWidget extends WidgetBase {
   kind: "attention"
   settings: {
-    /** Host of the GitLab to ask what is waiting on you. */
+    /** Host of the GitLab whose to-do list is read, such as gitlab.example.com. */
     host: string
-    user: string
   }
 }
 
 export type Widget =
   | ClockWidget
   | CountdownWidget
+  | DatesWidget
   | NoteWidget
   | QuoteWidget
   | StopwatchWidget

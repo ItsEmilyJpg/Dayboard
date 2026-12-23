@@ -33,6 +33,7 @@ import type {
 } from "~/lib/types"
 import { widgetRegistry } from "~/lib/widgets"
 import { ColorPresetPicker } from "~/components/ColorPresetPicker"
+import { DatesField } from "~/components/DatesField"
 import { TimeZoneField } from "~/components/TimeZoneField"
 import { WidgetIcon } from "~/components/WidgetIcon"
 
@@ -222,8 +223,7 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
         ? {
             ...edited,
             settings: {
-              host: normalizeHost(edited.settings.host),
-              user: edited.settings.user.trim()
+              host: normalizeHost(edited.settings.host)
             }
           }
         : edited.kind === "countdown" &&
@@ -325,12 +325,8 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
     }
   }
 
-  const updateGitlabUser = (value: string) => {
-    if (draft.kind === "activity") {
-      patchSettings("activity", { gitlabUser: value })
-    } else {
-      patchSettings("attention", { user: value })
-    }
+  const updateGitlabUser = (gitlabUser: string) => {
+    patchSettings("activity", { gitlabUser })
   }
 
   // Clearing the day is a real choice: the cost is then compared with the start of the chart's period.
@@ -474,6 +470,20 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
                 <p className="form-note">
                   Optional. Set a start and the card becomes a progress bar filling from there to
                   the target; leave it empty to show the time remaining.
+                </p>
+              </>
+            ) : null}
+
+            {draft.kind === "dates" ? (
+              <>
+                <DatesField
+                  latest={LATEST_DATE_TIME}
+                  onChange={(dates) => patchSettings("dates", { dates })}
+                  value={draft.settings.dates}
+                />
+                <p className="form-note">
+                  The card puts whichever comes next on top. Leave a time at midnight to count to
+                  the day itself.
                 </p>
               </>
             ) : null}
@@ -636,23 +646,26 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
                     }
                   />
                 </label>
-                <label className="form-label-group">
-                  <span>GitLab username</span>
-                  <input
-                    autoCapitalize="none"
-                    onChange={(event) => updateGitlabUser(event.currentTarget.value)}
-                    pattern="[A-Za-z0-9_.\-]+"
-                    spellCheck={false}
-                    title="Your GitLab username, as in your profile address"
-                    type="text"
-                    value={
-                      draft.kind === "activity" ? draft.settings.gitlabUser : draft.settings.user
-                    }
-                  />
-                </label>
+                {draft.kind === "activity" ? (
+                  <label className="form-label-group">
+                    <span>GitLab username</span>
+                    <input
+                      autoCapitalize="none"
+                      onChange={(event) => updateGitlabUser(event.currentTarget.value)}
+                      pattern="[A-Za-z0-9_.\-]+"
+                      spellCheck={false}
+                      title="Your GitLab username, as in your profile address"
+                      type="text"
+                      value={draft.settings.gitlabUser}
+                    />
+                  </label>
+                ) : null}
                 <p className="form-note">
                   {draft.kind === "activity"
                     ? "Leave either one empty to show only the other. "
+                    : ""}
+                  {draft.kind === "attention"
+                    ? "Shows the to-dos on your GitLab home page, by reason. "
                     : ""}
                   Nothing is stored but these names: the card reads GitHub and GitLab with the
                   sessions your browser already has, so sign in there as usual. The first time, the

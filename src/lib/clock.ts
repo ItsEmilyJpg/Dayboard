@@ -58,6 +58,7 @@ export const widgetClockGranularity = (widget: Widget): ClockGranularity => {
   switch (widget.kind) {
     case "clock":
     case "countdown":
+    case "dates":
       return "minute"
     case "stopwatch":
     case "timer":

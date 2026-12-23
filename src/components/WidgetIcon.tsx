@@ -23,6 +23,17 @@ const ICON_PATHS: Record<WidgetKind, React.ReactNode> = {
       strokeWidth="1.8"
     />
   ),
+  dates: (
+    <>
+      <rect height="15" rx="2.5" stroke="currentColor" strokeWidth="1.8" width="16" x="4" y="5.5" />
+      <path
+        d="M8 3.5v4M16 3.5v4M8 12h8M8 16h5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </>
+  ),
   note: (
     <>
       <path

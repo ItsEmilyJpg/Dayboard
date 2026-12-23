@@ -90,6 +90,20 @@ const storyState: DayboardState = {
       settings: { targetAt: "2025-12-25T06:00:00.000Z" }
     },
     {
+      id: "appointments",
+      kind: "dates",
+      title: "Appointments",
+      colorPreset: "slate",
+      settings: {
+        dates: [
+          { id: "dentist", name: "Dentist", targetAt: "2025-05-12T09:30:00.000Z" },
+          { id: "eyes", name: "Eye exam", targetAt: "2025-06-03T14:00:00.000Z" },
+          { id: "checkup", name: "Yearly checkup", targetAt: "2025-09-18T08:15:00.000Z" },
+          { id: "blood", name: "Blood test", targetAt: "2025-05-06T07:00:00.000Z" }
+        ]
+      }
+    },
+    {
       id: "morning-walk",
       kind: "habit",
       title: "Morning walk",
@@ -199,6 +213,12 @@ test("captures Dayboard product screenshots", async ({ page, extensionId }, test
   await page.getByRole("menuitem", { name: "Edit Summer vacation" }).click()
   await expect(page.getByRole("dialog", { name: "Edit countdown" })).toBeVisible()
   await attachScreenshot(testInfo, page, "dayboard-edit-countdown-dialog")
+  await page.getByRole("button", { name: "Cancel" }).click()
+
+  await openWidgetMenu(page, "Appointments")
+  await page.getByRole("menuitem", { name: "Edit Appointments" }).click()
+  await expect(page.getByRole("dialog", { name: "Edit dates" })).toBeVisible()
+  await attachScreenshot(testInfo, page, "dayboard-edit-dates-dialog")
   await page.getByRole("button", { name: "Cancel" }).click()
 
   await openWidgetMenu(page, "Today's reminder")
