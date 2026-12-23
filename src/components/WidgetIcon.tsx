@@ -90,6 +90,46 @@ const ICON_PATHS: Record<WidgetKind, React.ReactNode> = {
       strokeWidth="1.7"
     />
   ),
+  stock: (
+    <path
+      d="M4 18.5 9 12l3.5 3.5L20 6.5M15 6.5h5v5"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.8"
+    />
+  ),
+  currency: (
+    <>
+      <circle cx="12" cy="12" r="8.25" stroke="currentColor" strokeWidth="1.8" />
+      <path
+        d="M9.5 8.5h5M9.5 11.5h5M12 8.5v7.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </>
+  ),
+  activity: (
+    <>
+      <rect height="4" rx="1" stroke="currentColor" strokeWidth="1.7" width="4" x="4" y="4" />
+      <rect height="4" rx="1" stroke="currentColor" strokeWidth="1.7" width="4" x="10" y="10" />
+      <rect height="4" rx="1" stroke="currentColor" strokeWidth="1.7" width="4" x="16" y="4" />
+      <rect height="4" rx="1" stroke="currentColor" strokeWidth="1.7" width="4" x="4" y="16" />
+      <rect height="4" rx="1" stroke="currentColor" strokeWidth="1.7" width="4" x="16" y="16" />
+    </>
+  ),
+  attention: (
+    <>
+      <path
+        d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <path d="M10 20.5h4" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+    </>
+  ),
   todo: (
     <>
       <path

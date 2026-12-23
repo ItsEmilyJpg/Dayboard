@@ -11,6 +11,17 @@ import {
 } from "./types"
 import { normalizeDates } from "./dates"
 import { normalizeHistory } from "./habit"
+import {
+  CURRENCY_PERIODS,
+  DEFAULT_AMOUNT_THB,
+  isCurrencyCode,
+  DEFAULT_SYMBOL,
+  STOCK_PERIODS,
+  isDayKey,
+  isValidSymbol,
+  normalizeSymbol
+} from "./market"
+import { normalizeHost } from "./sources"
 import { normalizeRatings } from "./quotes"
 import { assumeLocalZone } from "./time"
 import { normalizeTasks } from "./todo"
@@ -164,6 +175,40 @@ const normalizeWidgetSettings = (
       return { ...settings, history: normalizeHistory(settings["history"]) }
     case "todo":
       return { ...settings, tasks: normalizeTasks(settings["tasks"]) }
+    case "stock": {
+      const symbol = normalizeSymbol(text(settings["symbol"]))
+
+      return {
+        ...settings,
+        symbol: isValidSymbol(symbol) ? symbol : DEFAULT_SYMBOL,
+        period: STOCK_PERIODS.find((option) => option === settings["period"]) ?? "1m"
+      }
+    }
+    case "activity":
+      return {
+        ...settings,
+        githubUser: text(settings["githubUser"]).trim(),
+        gitlabHost: normalizeHost(text(settings["gitlabHost"])),
+        gitlabUser: text(settings["gitlabUser"]).trim()
+      }
+    case "attention":
+      return {
+        ...settings,
+        host: normalizeHost(text(settings["host"])),
+        user: text(settings["user"]).trim()
+      }
+    case "currency": {
+      const { since, from, to, ...rest } = settings
+
+      return {
+        ...rest,
+        amount: span(settings["amount"], DEFAULT_AMOUNT_THB),
+        period: CURRENCY_PERIODS.find((option) => option === settings["period"]) ?? "6m",
+        ...(isDayKey(since) ? { since } : {}),
+        ...(isCurrencyCode(from) ? { from } : {}),
+        ...(isCurrencyCode(to) ? { to } : {})
+      }
+    }
   }
 }
 

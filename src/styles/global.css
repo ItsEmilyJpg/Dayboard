@@ -1038,6 +1038,289 @@ button.board-row__badge:active {
   font-size: clamp(2.4rem, 4vw, 3.2rem);
 }
 
+/* Search */
+.search-bar {
+  align-items: center;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+  color: var(--muted);
+  display: flex;
+  gap: 12px;
+  margin-block: -20px 40px;
+  margin-inline: auto;
+  max-inline-size: 680px;
+  padding-inline: 20px;
+}
+
+.search-bar:focus-within {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.search-bar__field {
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  flex: 1;
+  font: inherit;
+  font-size: 1.05rem;
+  min-inline-size: 0;
+  outline: none;
+  padding-block: 14px;
+}
+
+.search-bar__field::placeholder {
+  color: var(--muted);
+}
+
+@media (max-height: 758px) and (min-width: 721px) {
+  .search-bar {
+    margin-block: -12px 28px;
+  }
+}
+
+/* Activity: a wide card that spans the board, holding a year of days */
+.board-row--wide {
+  block-size: auto;
+  grid-column: 1 / -1;
+  min-block-size: 240px;
+}
+
+.board-row__value-unit {
+  color: var(--card-tint-resolved);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.board-row__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.heatmap-scroll {
+  overflow-x: auto;
+  padding-block: 4px;
+}
+
+.heatmap {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 560px;
+}
+
+.heatmap__label {
+  fill: var(--card-tint-resolved);
+  font-size: 9.5px;
+  font-weight: 500;
+}
+
+.heatmap__cell {
+  cursor: pointer;
+  fill: color-mix(in srgb, var(--card-accent-resolved) 9%, transparent);
+}
+
+.heatmap__cell--selected {
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+
+.activity-detail {
+  color: var(--card-tint-resolved);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  gap: 4px 14px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.activity-detail strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.heatmap__cell--l1 {
+  fill: color-mix(in srgb, var(--card-accent-resolved) 30%, transparent);
+}
+
+.heatmap__cell--l2 {
+  fill: color-mix(in srgb, var(--card-accent-resolved) 52%, transparent);
+}
+
+.heatmap__cell--l3 {
+  fill: color-mix(in srgb, var(--card-accent-resolved) 76%, transparent);
+}
+
+.heatmap__cell--l4 {
+  fill: var(--card-accent-resolved);
+}
+
+@media (forced-colors: active) {
+  .heatmap__cell {
+    fill: none;
+    stroke: GrayText;
+  }
+
+  .heatmap__cell--l1,
+  .heatmap__cell--l2,
+  .heatmap__cell--l3,
+  .heatmap__cell--l4 {
+    fill: Highlight;
+    stroke: none;
+  }
+
+  .heatmap__cell--l1 {
+    fill-opacity: 0.35;
+  }
+
+  .heatmap__cell--l2 {
+    fill-opacity: 0.6;
+  }
+
+  .heatmap__cell--l3 {
+    fill-opacity: 0.8;
+  }
+}
+
+/* GitLab: what is waiting, as a grid of counts that each open their list */
+.attention-tiles {
+  display: grid;
+  gap: 6px 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.attention-tile {
+  align-items: baseline;
+  color: var(--card-tint-resolved);
+  display: flex;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.attention-tile:hover .attention-tile__label {
+  text-decoration: underline;
+}
+
+.attention-tile__count {
+  color: var(--card-tint-resolved);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+  min-inline-size: 1.4ch;
+}
+
+.attention-tile--busy .attention-tile__count,
+.attention-tile--busy {
+  color: var(--card-accent-resolved);
+}
+
+.attention-tile--busy .attention-tile__label {
+  font-weight: 650;
+}
+
+.attention-tile__label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* Stock and currency cards */
+.board-row__value--price {
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.board-row__verdict {
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 550;
+  line-height: 1.3;
+  margin: 0;
+  display: flex;
+  gap: 6px;
+}
+
+/* The chart is the card's backdrop: it fills the lower part of the card edge to edge, under the text and out of the pointer's way, so the card keeps the standard size. */
+.sparkline {
+  block-size: 58%;
+  display: block;
+  inline-size: 100%;
+  inset-block-end: 0;
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+}
+
+.sparkline__line {
+  fill: none;
+  stroke: var(--card-accent-resolved);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0.4;
+  stroke-width: 2;
+}
+
+.sparkline__area {
+  fill: color-mix(in srgb, var(--card-accent-resolved) 8%, transparent);
+  stroke: none;
+}
+
+.period-tabs {
+  display: flex;
+  gap: 6px;
+  margin-block-start: 4px;
+}
+
+.period-tabs__button {
+  background: var(--card-bg-resolved);
+  border: 1.5px solid var(--card-border-resolved);
+  border-radius: 999px;
+  color: var(--card-tint-resolved);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+}
+
+.period-tabs__button:hover {
+  border-color: color-mix(in srgb, var(--card-accent-resolved) 45%, var(--card-border-resolved));
+}
+
+.period-tabs__button[aria-pressed="true"] {
+  background: var(--card-accent-resolved);
+  border-color: var(--card-accent-resolved);
+  color: var(--card-bg-resolved);
+}
+
+@media (forced-colors: active) {
+  .sparkline__line {
+    stroke: CanvasText;
+  }
+
+  .sparkline__area {
+    fill: none;
+  }
+
+  .period-tabs__button[aria-pressed="true"] {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
 /* Countdown progress bar */
 .progress-bar {
   background: color-mix(in srgb, var(--card-accent-resolved) 14%, transparent);
@@ -1568,6 +1851,9 @@ button.board-row__badge:active {
 .board-row__detail,
 .board-row__value,
 .board-row__meta,
+.board-row__verdict,
+.heatmap-scroll,
+.heatmap-scroll *,
 .quote-text,
 .dates-entry,
 .dates-entry > span,
@@ -2556,6 +2842,33 @@ body:has(.board-row--overlay) .board-notice {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+/* The backup vault: its connect form, and the versions it keeps, one hairline-separated row each. */
+.settings-backup-form {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 8px;
+}
+
+.settings-backup-versions {
+  list-style: none;
+  margin: 8px 0 0;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.settings-backup-versions li {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+
+.settings-backup-versions li + li {
+  border-block-start: 1px solid var(--line);
 }
 
 /* Option rows (e.g. a timer's chime toggle in its edit dialog). */

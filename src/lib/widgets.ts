@@ -1,5 +1,6 @@
 import { randomColorPreset } from "./colors"
 import { createDateEntry } from "./dates"
+import { DEFAULT_AMOUNT_THB, DEFAULT_SYMBOL } from "./market"
 import { getSystemTimeZone } from "./time"
 import { resetTimer } from "./timers"
 import {
@@ -9,6 +10,10 @@ import {
   type NoteWidget,
   type QuoteWidget,
   type HabitWidget,
+  type ActivityWidget,
+  type AttentionWidget,
+  type CurrencyWidget,
+  type StockWidget,
   type StopwatchWidget,
   type TimerWidget,
   type TodoWidget,
@@ -109,6 +114,41 @@ const createTodoWidget = (): TodoWidget => ({
   }
 })
 
+// Opens on Anthropic's listing, the one this fork was made for, over the last month.
+const createStockWidget = (): StockWidget => ({
+  ...createBase("stock", DEFAULT_SYMBOL),
+  settings: {
+    symbol: DEFAULT_SYMBOL,
+    period: "1m"
+  }
+})
+
+const createCurrencyWidget = (): CurrencyWidget => ({
+  ...createBase("currency", "THB to CZK"),
+  settings: {
+    amount: DEFAULT_AMOUNT_THB,
+    period: "6m"
+  }
+})
+
+// GitLab's host and name are left empty: they belong to whoever uses the board, and are set once in the dialog.
+const createActivityWidget = (): ActivityWidget => ({
+  ...createBase("activity", "Activity"),
+  settings: {
+    githubUser: "",
+    gitlabHost: "",
+    gitlabUser: ""
+  }
+})
+
+const createAttentionWidget = (): AttentionWidget => ({
+  ...createBase("attention", "GitLab"),
+  settings: {
+    host: "",
+    user: ""
+  }
+})
+
 const createTimerWidget = (): TimerWidget => ({
   ...createBase("timer", "Timer"),
   settings: {
@@ -160,6 +200,22 @@ export const widgetRegistry: {
   todo: {
     editor: {},
     createDefault: createTodoWidget
+  },
+  stock: {
+    editor: {},
+    createDefault: createStockWidget
+  },
+  currency: {
+    editor: {},
+    createDefault: createCurrencyWidget
+  },
+  activity: {
+    editor: {},
+    createDefault: createActivityWidget
+  },
+  attention: {
+    editor: {},
+    createDefault: createAttentionWidget
   }
 }
 
@@ -187,6 +243,22 @@ const dialogSettings = (draft: Widget): Partial<Widget["settings"]> => {
       return { quotes: draft.settings.quotes, rotation: draft.settings.rotation }
     case "timer":
       return { durationMs: draft.settings.durationMs, chime: draft.settings.chime }
+    case "stock":
+      return { symbol: draft.settings.symbol, period: draft.settings.period }
+    case "activity":
+      return {
+        githubUser: draft.settings.githubUser,
+        gitlabHost: draft.settings.gitlabHost,
+        gitlabUser: draft.settings.gitlabUser
+      }
+    case "attention":
+      return { host: draft.settings.host, user: draft.settings.user }
+    case "currency":
+      return {
+        amount: draft.settings.amount,
+        period: draft.settings.period,
+        since: draft.settings.since
+      }
     default:
       return {}
   }
