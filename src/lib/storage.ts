@@ -9,6 +9,7 @@ import {
   type UnknownWidget,
   type Widget
 } from "./types"
+import { normalizeDates } from "./dates"
 import { normalizeHistory } from "./habit"
 import { normalizeRatings } from "./quotes"
 import { assumeLocalZone } from "./time"
@@ -119,6 +120,8 @@ const normalizeWidgetSettings = (
       return { ...settings, timeZone: text(settings["timeZone"]) }
     case "countdown":
       return normalizeCountdown(settings)
+    case "dates":
+      return { ...settings, dates: normalizeDates(settings["dates"]) }
     case "note":
       return { ...settings, text: text(settings["text"]) }
     case "quote":

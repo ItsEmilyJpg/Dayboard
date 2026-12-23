@@ -22,7 +22,9 @@ import {
   isKnownTimeZone,
   resolveCountdown
 } from "~/lib/time"
+import { dateRows } from "~/lib/dates"
 import type {
+  DatesWidget,
   HabitWidget,
   NoteWidget,
   QuoteWidget,
@@ -235,6 +237,37 @@ const QuoteField = ({
         </p>
       </div>
     </>
+  )
+}
+
+const DatesBody = ({ item, now }: { item: DatesWidget; now: Date }) => {
+  const rows = dateRows(item.settings.dates, now)
+
+  if (rows.length === 0) {
+    return (
+      <p className="quote-text quote-text--empty">
+        Edit this card to add the dates you’re counting to.
+      </p>
+    )
+  }
+
+  return (
+    <ul className="dates-list">
+      {rows.map((row) => (
+        <li
+          className={row.isPast ? "dates-entry dates-entry--past" : "dates-entry"}
+          key={row.id}
+          // A narrow card drops the date for room, so it can always be had by pointing at the row.
+          title={row.fullWhen || undefined}
+        >
+          <span className="dates-entry__name" dir="auto" onPointerEnter={offerHiddenText}>
+            {row.name}
+          </span>
+          <span className="dates-entry__when">{row.when}</span>
+          <span className="dates-entry__left">{row.left}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -843,6 +876,15 @@ export const BoardRow = forwardRef<HTMLElement, BoardRowProps>(function BoardRow
           {formatClockDate(now, timeZone)}
           <span>{formatTimeZoneName(now, timeZone)}</span>
         </p>
+      </CardShell>
+    )
+  }
+
+  if (item.kind === "dates") {
+    // Like a todo list, the rows are the whole card, so they take the room a detail line would.
+    return (
+      <CardShell {...shell} bodyClassName="board-row__body--dates" ref={ref}>
+        <DatesBody item={item} now={now} />
       </CardShell>
     )
   }

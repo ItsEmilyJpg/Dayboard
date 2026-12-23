@@ -19,6 +19,7 @@ import type {
 } from "~/lib/types"
 import { widgetRegistry } from "~/lib/widgets"
 import { ColorPresetPicker } from "~/components/ColorPresetPicker"
+import { DatesField } from "~/components/DatesField"
 import { TimeZoneField } from "~/components/TimeZoneField"
 import { WidgetIcon } from "~/components/WidgetIcon"
 
@@ -377,6 +378,20 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
                 <p className="form-note">
                   Optional. Set a start and the card becomes a progress bar filling from there to
                   the target; leave it empty to show the time remaining.
+                </p>
+              </>
+            ) : null}
+
+            {draft.kind === "dates" ? (
+              <>
+                <DatesField
+                  latest={LATEST_DATE_TIME}
+                  onChange={(dates) => patchSettings("dates", { dates })}
+                  value={draft.settings.dates}
+                />
+                <p className="form-note">
+                  The card puts whichever comes next on top. Leave a time at midnight to count to
+                  the day itself.
                 </p>
               </>
             ) : null}

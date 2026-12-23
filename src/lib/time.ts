@@ -78,7 +78,7 @@ const createFormatter = (options: Intl.DateTimeFormatOptions): Intl.DateTimeForm
   }
 }
 
-const getFormatter = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
+export const getFormatter = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
   const key = JSON.stringify(options)
   let formatter = formatterCache.get(key)
 
@@ -237,7 +237,7 @@ const startOfLocalDay = (date: Date): Date => {
 const isLocalMidnight = (date: Date): boolean => date.getTime() === startOfLocalDay(date).getTime()
 
 // Days between two instants on the local calendar, counted in midnights rather than 24-hour blocks, so a DST change (a 23- or 25-hour day) doesn't land the count a day short or long.
-const calendarDaysBetween = (from: Date, to: Date): number =>
+export const calendarDaysBetween = (from: Date, to: Date): number =>
   Math.round((startOfLocalDay(to).getTime() - startOfLocalDay(from).getTime()) / DAY_MS)
 
 // Whole months from one instant to a later one, stepped the way a monthly repeat steps, so the 31st is a month from the last day of a shorter month.
@@ -268,7 +268,7 @@ const isDate = (target: Date, repeat: CountdownRepeat | undefined): boolean =>
   repeat !== "hourly" &&
   repeat !== "daily"
 
-const isDateCountdown = (widget: CountdownWidget): boolean =>
+export const isDateCountdown = (widget: CountdownWidget): boolean =>
   isDate(new Date(widget.settings.targetAt), widget.settings.repeat)
 
 // A zone's wall clock in plain numbers: the Gregorian calendar and Latin digits whatever the device's locale, since these parts are read back as numbers rather than shown.

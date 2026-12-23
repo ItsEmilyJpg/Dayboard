@@ -1,9 +1,11 @@
 import { randomColorPreset } from "./colors"
+import { createDateEntry } from "./dates"
 import { getSystemTimeZone } from "./time"
 import { resetTimer } from "./timers"
 import {
   type ClockWidget,
   type CountdownWidget,
+  type DatesWidget,
   type NoteWidget,
   type QuoteWidget,
   type HabitWidget,
@@ -55,6 +57,14 @@ const createCountdownWidget = (now = new Date()): CountdownWidget => {
     }
   }
 }
+
+// Opens with one row to fill in, so the dialog shows what a date is made of rather than an empty list and a button.
+const createDatesWidget = (now = new Date()): DatesWidget => ({
+  ...createBase("dates", "New dates"),
+  settings: {
+    dates: [createDateEntry(now)]
+  }
+})
 
 const createNoteWidget = (): NoteWidget => ({
   ...createBase("note", "New note"),
@@ -123,6 +133,10 @@ export const widgetRegistry: {
     },
     createDefault: createCountdownWidget
   },
+  dates: {
+    editor: {},
+    createDefault: createDatesWidget
+  },
   note: {
     editor: {},
     createDefault: createNoteWidget
@@ -167,6 +181,8 @@ const dialogSettings = (draft: Widget): Partial<Widget["settings"]> => {
         repeat: draft.settings.repeat,
         timeZone: draft.settings.timeZone
       }
+    case "dates":
+      return { dates: draft.settings.dates }
     case "quote":
       return { quotes: draft.settings.quotes, rotation: draft.settings.rotation }
     case "timer":

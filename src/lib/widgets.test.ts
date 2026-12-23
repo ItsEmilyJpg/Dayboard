@@ -293,6 +293,19 @@ describe("applyDialogEdit", () => {
     })
   })
 
+  it("takes the rows of a dates card", () => {
+    const visits: Widget = {
+      id: "visits",
+      kind: "dates",
+      title: "Visits",
+      colorPreset: "sky",
+      settings: { dates: [] }
+    }
+    const dates = [{ id: "a", name: "Dentist", targetAt: "2027-01-07T14:30:00.000Z" }]
+
+    expect(applyDialogEdit(visits, { ...visits, settings: { dates } }).settings).toEqual({ dates })
+  })
+
   it("leaves a timer that finished behind the dialog finished when its length didn't change", () => {
     const finished: Widget = {
       ...timer,

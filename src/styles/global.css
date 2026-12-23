@@ -1443,6 +1443,75 @@ button.board-row__badge:active {
   font-weight: 550;
 }
 
+/* Dates: up to four named countdowns, one to a line, so nothing here scrolls.
+   Each line gives the name whatever room the date and the time left don't need. */
+.board-row__body--dates {
+  align-self: start;
+  container-type: inline-size;
+}
+
+.board-row:has(> .board-row__body--dates) {
+  gap: 16px;
+}
+
+.dates-list {
+  display: grid;
+  gap: 8px 14px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The rows share the list's columns, so the dates and the counts line up down the card. */
+.dates-entry {
+  align-items: baseline;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  line-height: 1.35;
+}
+
+.dates-entry__name {
+  color: var(--text);
+  font-size: 0.98rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dates-entry__when {
+  color: var(--card-tint-resolved);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dates-entry__left {
+  color: var(--text);
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.dates-entry--past :is(.dates-entry__name, .dates-entry__left) {
+  color: var(--card-tint-resolved);
+  font-weight: 450;
+}
+
+/* On a phone the name matters more than the date, which the count already stands for. */
+@container (max-width: 300px) {
+  .dates-list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dates-entry__when {
+    display: none;
+  }
+}
+
 .board-row__meta {
   color: var(--card-tint-resolved);
   display: flex;
@@ -1500,6 +1569,8 @@ button.board-row__badge:active {
 .board-row__value,
 .board-row__meta,
 .quote-text,
+.dates-entry,
+.dates-entry > span,
 .todo-task__text {
   pointer-events: auto;
 }
@@ -1944,6 +2015,68 @@ body:has(.board-row--overlay) .board-notice {
     gap: 14px 8px;
     grid-template-columns: repeat(6, minmax(0, 32px));
     justify-content: space-between;
+  }
+}
+
+/* The dates dialog's rows: what, when, and a way to drop it. */
+.dates-field {
+  display: grid;
+  gap: 8px;
+}
+
+.dates-field__row {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-areas: "name when remove";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 236px) auto;
+}
+
+.dates-field__name {
+  grid-area: name;
+}
+
+.dates-field__when {
+  grid-area: when;
+  padding-inline: 12px;
+}
+
+.dates-field__remove {
+  align-items: center;
+  block-size: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+  display: inline-flex;
+  grid-area: remove;
+  inline-size: 32px;
+  justify-content: center;
+  transition:
+    background-color var(--t-micro),
+    color var(--t-fast);
+}
+
+.dates-field__remove:hover {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
+.dates-field__remove:active {
+  background: var(--pressed);
+}
+
+.dates-field__add {
+  justify-self: start;
+  margin-block-start: 4px;
+}
+
+@media (max-width: 560px) {
+  .dates-field__row {
+    grid-template-areas: "name remove" "when when";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dates-field__row + .dates-field__row {
+    margin-block-start: 8px;
   }
 }
 
