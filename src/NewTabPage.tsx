@@ -688,10 +688,10 @@ export function NewTabPage() {
               </>
             )}
           </div>
+          {hidden ? null : <SearchBar />}
         </header>
         {hidden ? null : (
           <>
-            <SearchBar />
             {/* One drag context spans the board and the archived list, so an archived card can be dragged straight into the exact board slot it should take, while an active card heads for the archive drop zone.
                 The lists render from BoardDnd's view of the widgets, which mid-drag previews the restore with the dragged card already sitting in its board slot. */}
             <BoardDnd

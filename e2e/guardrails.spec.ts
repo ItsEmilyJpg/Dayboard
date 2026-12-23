@@ -14,9 +14,15 @@ test("ships a minimal, new-tab-only manifest", async ({ page, extensionId }) => 
     () => JSON.parse(JSON.stringify(chrome.runtime.getManifest())) as Record<string, unknown>
   )
 
-  // Storage is the whole ask. Anything else here is a new store-review conversation.
+  // Storage, and the public sources this fork's stock, currency and activity cards read. Anything else here is a new store-review conversation.
   expect(manifest["permissions"]).toEqual(["storage"])
-  expect(manifest["host_permissions"]).toBeUndefined()
+  expect(manifest["host_permissions"]).toEqual([
+    "https://query1.finance.yahoo.com/*",
+    "https://api.frankfurter.dev/*",
+    "https://github.com/*"
+  ])
+  // A GitLab or a backup vault is on a host only its owner knows, so it is asked for by name when it is set up, and nothing is granted until then.
+  expect(manifest["optional_host_permissions"]).toEqual(["https://*/*"])
   // Raising this leaves every browser below it on the last build it got, without a word, so it is a decision rather than a tidy-up.
   // 128 is where the last piece of CSS anchor positioning the time zone list is placed with arrived.
   expect(manifest["minimum_chrome_version"]).toBe("128")
@@ -251,7 +257,8 @@ test("marks keyboard focus with one ring, never the browser's own", async ({
         return null
       }
 
-      const style = getComputedStyle(element)
+      // The search field has no edge of its own, so the bar around it wears the ring.
+      const style = getComputedStyle(element.closest(".search-bar") ?? element)
 
       return {
         what: `${element.tagName.toLowerCase()}.${element.classList[0] ?? ""}`,
@@ -274,6 +281,7 @@ test("marks keyboard focus with one ring, never the browser's own", async ({
 
   expect(kinds).toContain("button.icon-button")
   expect(kinds).toContain("summary.icon-button")
+  expect(kinds).toContain("input.search-bar__field")
   expect(kinds).toContain("article.board-row")
   expect(kinds).toContain("button.board-row__badge")
   expect(kinds).toContain("button.habit-day")

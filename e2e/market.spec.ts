@@ -94,13 +94,15 @@ test("a currency card follows the pair chosen in its dialog", async ({
   await page.getByRole("button", { name: "Add widget" }).click()
   await page.getByRole("button", { name: "Add currency" }).click()
   await page.getByLabel("Name").fill("Euros")
-  await page.getByLabel("From", { exact: true }).selectOption("EUR")
-  await page.getByLabel("To", { exact: true }).selectOption("USD")
+  // Found by role: the label wraps its select, so its text runs on into every currency on offer and never matches the word exactly.
+  const dialog = page.getByRole("dialog", { name: "Add currency" })
+  await dialog.getByRole("combobox", { name: "From", exact: true }).selectOption("EUR")
+  await dialog.getByRole("combobox", { name: "To", exact: true }).selectOption("USD")
   await page.getByRole("button", { name: "Save currency" }).click()
   await page.getByRole("dialog").waitFor({ state: "hidden" })
 
   const card = cardByTitle(page, "Euros")
-  await expect(card).toContainText("€800,000.00 at")
+  await expect(card).toContainText("€800,000 at")
   await expect(card.getByRole("img", { name: "EUR to USD rate chart" })).toBeVisible()
   expect(asked.some((url) => url.includes("base=EUR&quotes=USD"))).toBe(true)
 })

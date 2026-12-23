@@ -80,7 +80,11 @@ test("new tab page renders the default widgets and editing controls", async ({
     "Add note",
     "Add todo",
     "Add habit",
-    "Add quote"
+    "Add quote",
+    "Add stock",
+    "Add currency",
+    "Add activity",
+    "Add gitlab"
   ])
   // A countdown runs to a date and a timer through a length of time, and their lines say which is which.
   await expect(page.getByRole("button", { name: "Add countdown" })).toHaveAccessibleDescription(
