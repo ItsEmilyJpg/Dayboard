@@ -144,8 +144,7 @@ const createActivityWidget = (): ActivityWidget => ({
 const createAttentionWidget = (): AttentionWidget => ({
   ...createBase("attention", "GitLab"),
   settings: {
-    host: "",
-    user: ""
+    host: ""
   }
 })
 
@@ -252,7 +251,7 @@ const dialogSettings = (draft: Widget): Partial<Widget["settings"]> => {
         gitlabUser: draft.settings.gitlabUser
       }
     case "attention":
-      return { host: draft.settings.host, user: draft.settings.user }
+      return { host: draft.settings.host }
     case "currency":
       return {
         amount: draft.settings.amount,

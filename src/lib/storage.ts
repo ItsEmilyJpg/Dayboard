@@ -194,8 +194,7 @@ const normalizeWidgetSettings = (
     case "attention":
       return {
         ...settings,
-        host: normalizeHost(text(settings["host"])),
-        user: text(settings["user"]).trim()
+        host: normalizeHost(text(settings["host"]))
       }
     case "currency": {
       const { since, from, to, ...rest } = settings

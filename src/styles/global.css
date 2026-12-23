@@ -1143,46 +1143,15 @@ button.board-row__badge:active {
   font-weight: 650;
 }
 
-.heatmap__cell--l1 {
-  fill: color-mix(in srgb, var(--card-accent-resolved) 30%, transparent);
-}
-
-.heatmap__cell--l2 {
-  fill: color-mix(in srgb, var(--card-accent-resolved) 52%, transparent);
-}
-
-.heatmap__cell--l3 {
-  fill: color-mix(in srgb, var(--card-accent-resolved) 76%, transparent);
-}
-
-.heatmap__cell--l4 {
-  fill: var(--card-accent-resolved);
-}
-
 @media (forced-colors: active) {
   .heatmap__cell {
     fill: none;
     stroke: GrayText;
   }
 
-  .heatmap__cell--l1,
-  .heatmap__cell--l2,
-  .heatmap__cell--l3,
-  .heatmap__cell--l4 {
-    fill: Highlight;
+  .heatmap__cell--active {
+    fill: Highlight !important;
     stroke: none;
-  }
-
-  .heatmap__cell--l1 {
-    fill-opacity: 0.35;
-  }
-
-  .heatmap__cell--l2 {
-    fill-opacity: 0.6;
-  }
-
-  .heatmap__cell--l3 {
-    fill-opacity: 0.8;
   }
 }
 

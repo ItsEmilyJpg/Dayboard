@@ -26,7 +26,6 @@ import {
 } from "~/lib/market"
 import {
   activityStats,
-  attentionTotal,
   buildActivityWeeks,
   fetchGithubActivity,
   fetchGitlabActivity,
@@ -422,19 +421,19 @@ export const AttentionCard = ({
   shell: ShellProps
   cardRef: ForwardedRef<HTMLElement>
 }) => {
-  const { host, user } = item.settings
-  const configured = host !== "" && user !== ""
-  const access = useHostAccess(configured ? host : "")
+  const { host } = item.settings
+  const configured = host !== ""
+  const access = useHostAccess(host)
   const remote = useRemote(
-    `attention:${host}:${user}`,
-    () => fetchGitlabAttention(host, user),
+    `attention:${host}`,
+    () => fetchGitlabAttention(host),
     configured && access.state === "granted"
   )
 
   if (!configured) {
     return (
       <CardShell {...shell} detail="GitLab" ref={cardRef}>
-        <p className="board-row__meta">Edit this card to name your GitLab host and user.</p>
+        <p className="board-row__meta">Edit this card to name your GitLab host.</p>
       </CardShell>
     )
   }
@@ -471,32 +470,16 @@ export const AttentionCard = ({
   }
 
   const attention = remote.data
-  const total = attentionTotal(attention)
-  const base = `https://${host}`
-  const name = encodeURIComponent(user)
+  const total = attention.all
+  const todos = `https://${host}/dashboard/todos`
 
+  // The same five reasons as the home page's tabs, each opening the to-do list filtered to it (GitLab's own action ids).
   const tiles = [
-    {
-      label: "Review requested",
-      count: attention.reviewRequested,
-      href: `${base}/dashboard/merge_requests?reviewer_username=${name}&state=opened`
-    },
-    {
-      label: "Assigned",
-      count: attention.assigned,
-      href: `${base}/dashboard/merge_requests?assignee_username=${name}&state=opened`
-    },
-    {
-      label: "Build failed",
-      count: attention.buildFailed,
-      href: `${base}/dashboard/merge_requests?author_username=${name}&state=opened`
-    },
-    {
-      label: "Unmergeable",
-      count: attention.unmergeable,
-      href: `${base}/dashboard/merge_requests?author_username=${name}&state=opened`
-    },
-    { label: "To-dos", count: attention.todos, href: `${base}/dashboard/todos` }
+    { label: "Review requested", count: attention.reviewRequested, href: `${todos}?action_id=9` },
+    { label: "Assigned", count: attention.assigned, href: `${todos}?action_id=1` },
+    { label: "Build failed", count: attention.buildFailed, href: `${todos}?action_id=3` },
+    { label: "Unmergeable", count: attention.unmergeable, href: `${todos}?action_id=6` },
+    { label: "Review submitted", count: attention.reviewSubmitted, href: `${todos}?action_id=11` }
   ]
 
   return (
@@ -505,7 +488,7 @@ export const AttentionCard = ({
       detail={
         total === 0
           ? `${host} · all clear`
-          : `${host} · ${total} ${total === 1 ? "thing needs" : "things need"} you`
+          : `${host} · ${total} to-do${total === 1 ? "" : "s"} waiting`
       }
       ref={cardRef}
     >
