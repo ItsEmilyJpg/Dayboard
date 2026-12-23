@@ -28,6 +28,8 @@ import {
   applyDialogEdit,
   archiveWidget,
   createWidget,
+  duplicateWidget,
+  insertWidget,
   moveActiveWidget,
   neighborsOf,
   reorderWidgets,
@@ -39,6 +41,8 @@ import type { DayboardState, QuoteWidget, Widget, WidgetKind } from "~/lib/types
 interface EditorState {
   mode: "add" | "edit"
   item: Widget
+  /** The card a copy was made from, which it is placed beside. */
+  afterId?: string | undefined
   /** Why the last save from this dialog was refused. */
   error?: string | undefined
 }
@@ -63,6 +67,8 @@ const MENU_ICON_PATHS = {
   moveBack: "M19 12H5m6-6-6 6 6 6",
   moveNext: "M5 12h14m-6-6 6 6-6 6",
   edit: "M4.5 19.5h4L19 9a2.12 2.12 0 0 0-3-3L5.5 16.5l-1 3ZM13.5 5.5l3 3",
+  duplicate:
+    "M10 8.5h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 8.5 18v-8A1.5 1.5 0 0 1 10 8.5ZM15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5",
   ratings: "M5 19.5V12M12 19.5V5M19 19.5v-6M3.5 19.5h17",
   archive: ARCHIVE_ICON_PATH,
   restore: "M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5",
@@ -87,7 +93,7 @@ const MenuIcon = ({ name }: { name: keyof typeof MENU_ICON_PATHS }) => (
 const ADD_MENU_KINDS: { kind: WidgetKind; label: string; hint: string }[] = [
   { kind: "clock", label: "Clock", hint: "Current time in a time zone" },
   { kind: "countdown", label: "Countdown", hint: "Time left until a date" },
-  { kind: "dates", label: "Dates", hint: "Four countdowns on one card" },
+  { kind: "dates", label: "Dates", hint: "Several countdowns on one card" },
   { kind: "timer", label: "Timer", hint: "A length of time, counted down" },
   { kind: "stopwatch", label: "Stopwatch", hint: "Time counted up from zero" },
   { kind: "note", label: "Note", hint: "Editable text on the card" },
@@ -400,7 +406,7 @@ export function NewTabPage() {
           current === latest ? applyDialogEdit(latest, item) : current
         )
       : editorState?.mode === "add"
-        ? [...state.widgets, item]
+        ? insertWidget(state.widgets, item, editorState.afterId)
         : null
 
     // A save tried again drops the last refusal, so a second one is said, and brought into view, afresh.
@@ -508,6 +514,12 @@ export function NewTabPage() {
 
     setUndoableArchive(null)
     void setWidgets(undoArchiveWidget(state.widgets, id, neighbors))
+  }
+
+  // A copy opens in the dialog before it is on the board, since the reason to make one is to change something about it, and Cancel leaves nothing to clear up.
+  const duplicateItem = (item: Widget) => {
+    closeOpenMenus()
+    setEditorState({ mode: "add", item: duplicateWidget(item), afterId: item.id })
   }
 
   const addItem = (kind: Widget["kind"]) => {
@@ -750,6 +762,16 @@ export function NewTabPage() {
                           >
                             <MenuIcon name="edit" />
                             Edit
+                          </button>
+                          <button
+                            aria-label={`Duplicate ${item.title}`}
+                            className="menu-button"
+                            onClick={() => duplicateItem(item)}
+                            role="menuitem"
+                            type="button"
+                          >
+                            <MenuIcon name="duplicate" />
+                            Duplicate
                           </button>
                           {ratingsMenuItem(item)}
                           <button

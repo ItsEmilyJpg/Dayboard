@@ -20,8 +20,10 @@ export interface DateEntry {
   timeZone?: string | undefined
 }
 
-// Four is what one card shows whole, even under a title that wraps, the same as a todo list's four tasks.
-export const MAX_DATES = 4
+// Four rows are what a card of the usual size shows whole under a title that wraps; a list past that takes a card two rows of the board tall.
+export const STANDARD_CARD_DATES = 4
+// And twelve are what the tall card shows whole under the same title, so nothing on it scrolls either.
+export const MAX_DATES = 12
 export const MAX_DATE_NAME_LENGTH = 120
 
 // Starts where a new countdown does, at the start of tomorrow, so a picked day stays a date until a time is set.

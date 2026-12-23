@@ -4,6 +4,8 @@ import {
   applyDialogEdit,
   archiveWidget,
   createWidget as createActualWidget,
+  duplicateWidget,
+  insertWidget,
   moveActiveWidget,
   moveWidgetToIndex,
   neighborsOf,
@@ -52,6 +54,56 @@ describe("createWidget", () => {
     expect(countdown.settings.targetAt).toBe(new Date(2026, 5, 20, 0, 0, 0).toISOString())
     // And it says which zone's tomorrow that is, so it is the same date on a device somewhere else.
     expect(countdown.settings.timeZone).toBe("America/Chicago")
+  })
+})
+
+describe("duplicateWidget", () => {
+  it("copies what was set up under an id of its own", () => {
+    const original = createActualWidget("dates")
+    const copy = duplicateWidget(original)
+
+    expect(copy).toEqual({ ...original, id: copy.id })
+    expect(copy.id).not.toBe(original.id)
+  })
+
+  it("leaves behind what the original has been counting", () => {
+    const timer = createActualWidget("timer")
+    const stopwatch = createActualWidget("stopwatch")
+    const habit = createActualWidget("habit")
+    const quote = createActualWidget("quote")
+
+    const running = { ...timer.settings, running: true, endsAt: 5000, remainingMs: 10 }
+    expect(duplicateWidget({ ...timer, settings: running }).settings).toEqual(timer.settings)
+    expect(
+      duplicateWidget({
+        ...stopwatch,
+        settings: { running: true, elapsedMs: 9, startedAt: 5000 }
+      }).settings
+    ).toEqual(stopwatch.settings)
+    expect(duplicateWidget({ ...habit, settings: { history: ["2026-12-23"] } }).settings).toEqual({
+      history: []
+    })
+    expect(
+      duplicateWidget({
+        ...quote,
+        settings: { ...quote.settings, ratings: [["2026-12-23", 1, "abc"]] }
+      }).settings
+    ).toEqual(quote.settings)
+  })
+})
+
+describe("insertWidget", () => {
+  const alpha = createWidget("alpha", "Alpha")
+  const beta = createWidget("beta", "Beta")
+  const copy = createWidget("copy", "Copy")
+
+  it("places a copy beside its original, and anything else at the end", () => {
+    const ids = (afterId?: string) =>
+      insertWidget([alpha, beta], copy, afterId).map((widget) => widget.id)
+
+    expect(ids("alpha")).toEqual(["alpha", "copy", "beta"])
+    expect(ids("gone")).toEqual(["alpha", "beta", "copy"])
+    expect(ids()).toEqual(["alpha", "beta", "copy"])
   })
 })
 

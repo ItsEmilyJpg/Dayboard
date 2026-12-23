@@ -1112,6 +1112,12 @@ button.board-row__badge:active {
   min-block-size: 240px;
 }
 
+/* A long dates list: exactly two rows of the board and the gap between them, so the cards beside it still line up with both its edges. */
+.board-row--tall {
+  block-size: calc(2 * 240px + var(--board-gap, 28px));
+  grid-row: span 2;
+}
+
 .board-row__value-unit {
   color: var(--card-tint-resolved);
   font-size: 0.95rem;
@@ -1719,7 +1725,7 @@ button.board-row__badge:active {
   font-weight: 550;
 }
 
-/* Dates: up to four named countdowns, one to a line, so nothing here scrolls.
+/* Dates: named countdowns, one to a line. Past four the card is a tall one, so nothing here scrolls.
    Each line gives the name whatever room the date and the time left don't need. */
 .board-row__body--dates {
   align-self: start;

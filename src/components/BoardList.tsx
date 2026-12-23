@@ -550,7 +550,8 @@ const SortableBoardRow = memo(
       style: {
         // The drag overlay renders the lifted card that follows the cursor, so the in-list item stays in place as a dimmed placeholder.
         // Translating it here is what previously made it snap back to its slot when dragged over the archive zone (a droppable outside the sortable list).
-        transform: isDragging ? undefined : CSS.Transform.toString(transform),
+        // Moved, never scaled: the strategy would stretch a card to the size of the slot it passes through, and a tall dates card's slot is twice the others'.
+        transform: isDragging ? undefined : CSS.Translate.toString(transform),
         transition: prefersReducedMotion ? undefined : transition
       }
     }

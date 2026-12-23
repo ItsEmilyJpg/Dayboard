@@ -21,7 +21,7 @@ import {
   isKnownTimeZone,
   resolveCountdown
 } from "~/lib/time"
-import { dateRows } from "~/lib/dates"
+import { dateRows, STANDARD_CARD_DATES } from "~/lib/dates"
 import type {
   DatesWidget,
   HabitWidget,
@@ -791,8 +791,16 @@ export const BoardRow = forwardRef<HTMLElement, BoardRowProps>(function BoardRow
 
   if (item.kind === "dates") {
     // Like a todo list, the rows are the whole card, so they take the room a detail line would.
+    const isTall = item.settings.dates.length > STANDARD_CARD_DATES
+    const datesClassName = [isTall && "board-row--tall", className].filter(Boolean).join(" ")
+
     return (
-      <CardShell {...shell} bodyClassName="board-row__body--dates" ref={ref}>
+      <CardShell
+        {...shell}
+        bodyClassName="board-row__body--dates"
+        className={datesClassName}
+        ref={ref}
+      >
         <DatesBody item={item} now={now} />
       </CardShell>
     )

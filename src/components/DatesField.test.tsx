@@ -5,7 +5,7 @@ import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 
 import { DatesField } from "./DatesField"
-import type { DateEntry } from "~/lib/dates"
+import { MAX_DATES, type DateEntry } from "~/lib/dates"
 
 const entry = (name: string): DateEntry => ({
   id: name,
@@ -74,12 +74,12 @@ describe("DatesField", () => {
   })
 
   it("adds rows until the card is full, landing in each new name", () => {
-    renderField([entry("One"), entry("Two")])
+    renderField(Array.from({ length: MAX_DATES - 2 }, (_, index) => entry(`Visit ${index + 1}`)))
 
-    fireEvent.click(screen.getByRole("button", { name: "Add another" }))
-    expect(rowField("Date 3", "What")).toHaveFocus()
-    fireEvent.click(screen.getByRole("button", { name: "Add another" }))
-    expect(rowField("Date 4", "What")).toHaveFocus()
+    for (const added of [MAX_DATES - 1, MAX_DATES]) {
+      fireEvent.click(screen.getByRole("button", { name: "Add another" }))
+      expect(rowField(`Date ${added}`, "What")).toHaveFocus()
+    }
 
     expect(screen.queryByRole("button", { name: "Add another" })).not.toBeInTheDocument()
   })

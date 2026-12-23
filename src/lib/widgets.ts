@@ -2,7 +2,7 @@ import { randomColorPreset } from "./colors"
 import { createDateEntry } from "./dates"
 import { DEFAULT_AMOUNT_THB, DEFAULT_SYMBOL } from "./market"
 import { getSystemTimeZone } from "./time"
-import { resetTimer } from "./timers"
+import { resetStopwatch, resetTimer } from "./timers"
 import {
   type ClockWidget,
   type CountdownWidget,
@@ -222,6 +222,35 @@ export const createWidget = <K extends WidgetKind>(
   kind: K,
   now = new Date()
 ): Extract<Widget, { kind: K }> => widgetRegistry[kind].createDefault(now)
+
+// A copy of a card, for splitting one in two or starting the next from it.
+// What was set up or written down comes along; what the original has been counting is its own, so a copied timer isn't running and a copied habit has no days marked.
+export const duplicateWidget = (widget: Widget): Widget => {
+  const copy = { ...structuredClone(widget), id: crypto.randomUUID() }
+
+  switch (copy.kind) {
+    case "timer":
+      return { ...copy, settings: resetTimer(copy.settings) }
+    case "stopwatch":
+      return { ...copy, settings: resetStopwatch(copy.settings) }
+    case "habit":
+      return { ...copy, settings: { ...copy.settings, history: [] } }
+    case "quote": {
+      const { ratings: _, ...settings } = copy.settings
+      return { ...copy, settings }
+    }
+    default:
+      return copy
+  }
+}
+
+// A new card joins the end, and a copy goes beside the card it was made from, or to the end if that has gone in the meantime.
+export const insertWidget = (widgets: Widget[], widget: Widget, afterId?: string): Widget[] => {
+  const index = widgets.findIndex((current) => current.id === afterId && !current.archived)
+  const insertAt = index === -1 ? widgets.length : index + 1
+
+  return [...widgets.slice(0, insertAt), widget, ...widgets.slice(insertAt)]
+}
 
 // The settings the Edit dialog has fields for, by kind.
 // A note's text, a habit's marks, a todo's tasks, and a stopwatch's run all change on the card itself, so those kinds bring nothing here.
