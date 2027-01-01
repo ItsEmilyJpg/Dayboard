@@ -20,6 +20,7 @@ import {
 } from "~/lib/market"
 import { toDayKey } from "~/lib/habit"
 import { normalizeHost } from "~/lib/sources"
+import { DEFAULT_SPEEDTEST_HOST, speedtestHost } from "~/lib/speedtest"
 import { quotesToText, textToQuotes } from "~/lib/quotes"
 import { msToParts, partsToMs, type DurationParts } from "~/lib/timers"
 import type {
@@ -226,21 +227,23 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
               host: normalizeHost(edited.settings.host)
             }
           }
-        : edited.kind === "countdown" &&
-            item?.kind === "countdown" &&
-            targetInput === null &&
-            startInput === null &&
-            edited.settings.repeat === item.settings.repeat
-          ? {
-              ...edited,
-              settings: {
-                ...edited.settings,
-                targetAt: item.settings.targetAt,
-                startAt: item.settings.startAt,
-                timeZone: item.settings.timeZone
+        : edited.kind === "speedtest"
+          ? { ...edited, settings: { host: speedtestHost(edited.settings.host) } }
+          : edited.kind === "countdown" &&
+              item?.kind === "countdown" &&
+              targetInput === null &&
+              startInput === null &&
+              edited.settings.repeat === item.settings.repeat
+            ? {
+                ...edited,
+                settings: {
+                  ...edited.settings,
+                  targetAt: item.settings.targetAt,
+                  startAt: item.settings.startAt,
+                  timeZone: item.settings.timeZone
+                }
               }
-            }
-          : edited
+            : edited
 
   const updateQuotes = (value: string) => {
     patchSettings("quote", { quotes: textToQuotes(value) })
@@ -323,6 +326,10 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
     } else {
       patchSettings("attention", { host: value })
     }
+  }
+
+  const updateSpeedtestHost = (host: string) => {
+    patchSettings("speedtest", { host })
   }
 
   const updateGitlabUser = (gitlabUser: string) => {
@@ -670,6 +677,29 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
                   Nothing is stored but these names: the card reads GitHub and GitLab with the
                   sessions your browser already has, so sign in there as usual. The first time, the
                   browser asks whether Dayboard may talk to your GitLab.
+                </p>
+              </>
+            ) : null}
+
+            {draft.kind === "speedtest" ? (
+              <>
+                <label className="form-label-group">
+                  <span>Server</span>
+                  <input
+                    autoCapitalize="none"
+                    onChange={(event) => updateSpeedtestHost(event.currentTarget.value)}
+                    pattern="(https?://)?[A-Za-z0-9.:\-]+(/.*)?"
+                    placeholder={DEFAULT_SPEEDTEST_HOST}
+                    spellCheck={false}
+                    title="The address of a LibreSpeed server, such as speedtest.cesnet.cz"
+                    type="text"
+                    value={draft.settings.host}
+                  />
+                </label>
+                <p className="form-note">
+                  Any LibreSpeed server works; leave it empty for CESNET&rsquo;s in Prague. A test
+                  runs only when you press Start, and can use a gigabyte or more on a fast
+                  connection.
                 </p>
               </>
             ) : null}

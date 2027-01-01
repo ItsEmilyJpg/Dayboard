@@ -320,7 +320,8 @@ describe("normalizing widgets read from storage or an import", () => {
       ),
       widget("stopwatch", { running: true, elapsedMs: "y", startedAt: "x" }),
       widget("timer", { durationMs: -1, running: true, remainingMs: Number.NaN, endsAt: null }),
-      widget("dates", { dates: { first: "Dentist" } })
+      widget("dates", { dates: { first: "Dentist" } }),
+      widget("speedtest", { host: 5 })
     ])
 
     expect(widgets.map((entry) => entry.settings)).toEqual([
@@ -331,7 +332,8 @@ describe("normalizing widgets read from storage or an import", () => {
       { quotes: [], rotation: "daily", ratings: [] },
       { running: false, elapsedMs: 0, startedAt: null },
       { durationMs: 300_000, running: false, remainingMs: 300_000, endsAt: null },
-      { dates: [] }
+      { dates: [] },
+      { host: "speedtest.cesnet.cz" }
     ])
   })
 

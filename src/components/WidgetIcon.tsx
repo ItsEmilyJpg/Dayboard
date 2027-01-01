@@ -110,6 +110,18 @@ const ICON_PATHS: Record<WidgetKind, React.ReactNode> = {
       />
     </>
   ),
+  speedtest: (
+    <>
+      <path
+        d="M5.8 18.2a8.75 8.75 0 1 1 12.4 0"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+      <path d="m12 13 3.5-4.5" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+      <circle cx="12" cy="13" fill="currentColor" r="1.5" />
+    </>
+  ),
   activity: (
     <>
       <rect height="4" rx="1" stroke="currentColor" strokeWidth="1.7" width="4" x="4" y="4" />

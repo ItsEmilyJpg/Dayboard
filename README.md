@@ -22,6 +22,7 @@ Add the widgets you want, edit them in place, drag to rearrange them, and duplic
 - **Note**: a short sticky note.
 - **Todo**: four tasks you type onto the card and check off as you go.
 - **Habit**: mark any day of the current week done and see it at a glance.
+- **Speedtest**: your connection's download, upload, ping, and jitter, with a chart, measured against a [LibreSpeed](https://github.com/librespeed/speedtest) server when you press Start.
 - **Quote**: cycles through a list of quotes you provide, either once a day or on every new tab.
 
 ## Install

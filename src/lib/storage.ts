@@ -23,6 +23,7 @@ import {
 } from "./market"
 import { normalizeHost } from "./sources"
 import { normalizeRatings } from "./quotes"
+import { speedtestHost } from "./speedtest"
 import { assumeLocalZone } from "./time"
 import { normalizeTasks } from "./todo"
 import { DEFAULT_TIMER_DURATION_MS, widgetRegistry } from "./widgets"
@@ -195,6 +196,11 @@ const normalizeWidgetSettings = (
       return {
         ...settings,
         host: normalizeHost(text(settings["host"]))
+      }
+    case "speedtest":
+      return {
+        ...settings,
+        host: speedtestHost(text(settings["host"]))
       }
     case "currency": {
       const { since, from, to, ...rest } = settings

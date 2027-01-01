@@ -643,6 +643,30 @@ describe("ItemDialog", () => {
   })
 
   // Changing how long a timer runs is starting it over, so one edited mid-run would otherwise keep counting down to the old end.
+  it("saves a speed test's server as a bare host, and CESNET's when it is left empty", () => {
+    const item: Widget = {
+      id: "speed-1",
+      kind: "speedtest",
+      title: "Internet speed",
+      colorPreset: "slate",
+      settings: { host: "speedtest.cesnet.cz" }
+    }
+
+    for (const [typed, host] of [
+      ["https://Speed.example.com/", "speed.example.com"],
+      ["", "speedtest.cesnet.cz"]
+    ] as const) {
+      const onSave = vi.fn()
+      const { unmount } = render(itemDialog({ item, onSave }))
+
+      fireEvent.change(screen.getByLabelText("Server"), { target: { value: typed } })
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
+
+      expect(saved(onSave).settings).toEqual({ host })
+      unmount()
+    }
+  })
+
   it("stops a running timer and starts it over from a new length", () => {
     const onSave = vi.fn()
     const running: Widget = {

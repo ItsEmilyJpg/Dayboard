@@ -46,7 +46,12 @@ your public contribution graph from `github.com`, and the activity and GitLab ca
 read your own contribution calendar, merge requests and to-dos from the GitLab you
 name, using the sessions your browser already has. No token or password is asked
 for or stored, and only the names you type (GitHub user, GitLab host and user) are
-kept in the board. The search box sends what you type to Google when you press Enter. Without such a card on the
+kept in the board. The speedtest card sends and receives meaningless data to
+measure your connection, only when you press its button, and only with the
+LibreSpeed server named on it (`speedtest.cesnet.cz` unless you name another).
+That server sees your IP address, as any site does; the card asks for no address
+lookup and reports no result. The last result stays in this browser and is not
+synced. The search box sends what you type to Google when you press Enter. Without such a card on the
 board, nothing is requested.
 
 ## Data Removal

@@ -345,6 +345,19 @@ describe("applyDialogEdit", () => {
     })
   })
 
+  it("takes the server a speed test is pointed at", () => {
+    const speed: Widget = {
+      id: "speed",
+      kind: "speedtest",
+      title: "Internet speed",
+      colorPreset: "sky",
+      settings: { host: "speedtest.cesnet.cz" }
+    }
+    const settings = { host: "speed.example.com" }
+
+    expect(applyDialogEdit(speed, { ...speed, settings }).settings).toEqual(settings)
+  })
+
   it("takes the rows of a dates card", () => {
     const visits: Widget = {
       id: "visits",

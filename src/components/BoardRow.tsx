@@ -34,6 +34,7 @@ import type {
 } from "~/lib/types"
 import { CardShell } from "~/components/CardShell"
 import { ActivityCard, AttentionCard, CurrencyCard, StockCard } from "~/components/SourceCards"
+import { SpeedtestCard } from "~/components/SpeedtestCard"
 import { useAutoSave } from "~/hooks/useAutoSave"
 import { playChimeOnce, primeChime } from "~/lib/chime"
 import {
@@ -820,6 +821,11 @@ export const BoardRow = forwardRef<HTMLElement, BoardRowProps>(function BoardRow
 
   if (item.kind === "attention") {
     return <AttentionCard cardRef={ref} item={item} shell={shell} />
+  }
+
+  if (item.kind === "speedtest") {
+    // Keyed by server, so naming another one ends a run against the old one and brings up the new one's last result.
+    return <SpeedtestCard cardRef={ref} item={item} key={item.settings.host} shell={shell} />
   }
 
   if (item.kind === "note") {

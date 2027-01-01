@@ -83,6 +83,7 @@ test("new tab page renders the default widgets and editing controls", async ({
     "Add quote",
     "Add stock",
     "Add currency",
+    "Add speedtest",
     "Add activity",
     "Add gitlab"
   ])

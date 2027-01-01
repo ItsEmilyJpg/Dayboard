@@ -1,6 +1,7 @@
 import { randomColorPreset } from "./colors"
 import { createDateEntry } from "./dates"
 import { DEFAULT_AMOUNT_THB, DEFAULT_SYMBOL } from "./market"
+import { DEFAULT_SPEEDTEST_HOST } from "./speedtest"
 import { getSystemTimeZone } from "./time"
 import { resetStopwatch, resetTimer } from "./timers"
 import {
@@ -13,6 +14,7 @@ import {
   type ActivityWidget,
   type AttentionWidget,
   type CurrencyWidget,
+  type SpeedtestWidget,
   type StockWidget,
   type StopwatchWidget,
   type TimerWidget,
@@ -148,6 +150,13 @@ const createAttentionWidget = (): AttentionWidget => ({
   }
 })
 
+const createSpeedtestWidget = (): SpeedtestWidget => ({
+  ...createBase("speedtest", "Internet speed"),
+  settings: {
+    host: DEFAULT_SPEEDTEST_HOST
+  }
+})
+
 const createTimerWidget = (): TimerWidget => ({
   ...createBase("timer", "Timer"),
   settings: {
@@ -215,6 +224,10 @@ export const widgetRegistry: {
   attention: {
     editor: {},
     createDefault: createAttentionWidget
+  },
+  speedtest: {
+    editor: {},
+    createDefault: createSpeedtestWidget
   }
 }
 
@@ -280,6 +293,7 @@ const dialogSettings = (draft: Widget): Partial<Widget["settings"]> => {
         gitlabUser: draft.settings.gitlabUser
       }
     case "attention":
+    case "speedtest":
       return { host: draft.settings.host }
     case "currency":
       return {
