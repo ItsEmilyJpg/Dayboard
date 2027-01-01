@@ -1320,6 +1320,106 @@ button.board-row__badge:active {
   }
 }
 
+/* Speed test: a line each way with its chart beside the number, then ping, jitter and the button on the last line */
+.board-row__body--speedtest {
+  gap: 4px;
+}
+
+/* Three lines fill the body, so a title or a server that wraps takes its second line from the space above them. */
+.board-row:has(> .board-row__body--speedtest) {
+  gap: 8px;
+}
+
+.speedtest-row {
+  align-items: center;
+  block-size: 26px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 4.6rem 6.5rem minmax(0, 1fr);
+}
+
+.speedtest-row__label {
+  color: var(--card-tint-resolved);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.speedtest-row__value {
+  color: var(--text);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Waiting for a number, the dash that stands in for it keeps quiet. */
+.speedtest-row__value--empty {
+  color: var(--card-tint-resolved);
+  font-weight: 400;
+}
+
+.speedtest-row__unit {
+  color: var(--card-tint-resolved);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* The chart's floor is drawn whether or not there is a chart yet, so the row reads as waiting for one. */
+.speedtest-row__chart {
+  block-size: 100%;
+  border-block-end: 1px solid var(--card-border-resolved);
+  position: relative;
+}
+
+/* Beside the text rather than behind it, so it takes the whole of its box and its full strength. */
+.speedtest-row__chart .sparkline {
+  block-size: 100%;
+}
+
+.speedtest-row__chart .sparkline__line {
+  stroke-opacity: 1;
+}
+
+.speedtest-row__chart .sparkline__area {
+  fill: color-mix(in srgb, var(--card-accent-resolved) 20%, transparent);
+}
+
+.speedtest-footer {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-block-start: 4px;
+}
+
+.speedtest-footer .board-row__meta {
+  row-gap: 0;
+}
+
+.speedtest-footer .timer-button {
+  flex-shrink: 0;
+}
+
+/* In a window this narrow the chart would be a sliver, and the numbers are what the row is for. */
+@media (max-width: 359px) {
+  .speedtest-row {
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+  }
+
+  .speedtest-row__chart {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .speedtest-row__chart .sparkline__area {
+    fill: none;
+  }
+}
+
 /* Countdown progress bar */
 .progress-bar {
   background: color-mix(in srgb, var(--card-accent-resolved) 14%, transparent);
@@ -1851,6 +1951,8 @@ button.board-row__badge:active {
 .board-row__value,
 .board-row__meta,
 .board-row__verdict,
+.speedtest-row__label,
+.speedtest-row__value,
 .heatmap-scroll,
 .heatmap-scroll *,
 .quote-text,

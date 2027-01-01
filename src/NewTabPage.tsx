@@ -102,6 +102,7 @@ const ADD_MENU_KINDS: { kind: WidgetKind; label: string; hint: string }[] = [
   { kind: "quote", label: "Quote", hint: "A line from your list" },
   { kind: "stock", label: "Stock", hint: "Share price over a period" },
   { kind: "currency", label: "Currency", hint: "An exchange rate and what a transfer costs" },
+  { kind: "speedtest", label: "Speedtest", hint: "Your connection: download, upload, ping" },
   { kind: "activity", label: "Activity", hint: "GitHub and GitLab contributions, together" },
   { kind: "attention", label: "GitLab", hint: "Reviews, builds and to-dos waiting on you" }
 ]

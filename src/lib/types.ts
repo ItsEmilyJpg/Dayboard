@@ -16,6 +16,7 @@ export type WidgetKind =
   | "currency"
   | "activity"
   | "attention"
+  | "speedtest"
 
 /** How far back a stock chart reaches. A day and a week are intraday, the rest are daily closes. */
 export type StockPeriod = "1d" | "1w" | "1m" | "6m" | "1y"
@@ -201,6 +202,14 @@ export interface AttentionWidget extends WidgetBase {
   }
 }
 
+export interface SpeedtestWidget extends WidgetBase {
+  kind: "speedtest"
+  settings: {
+    /** Host of the LibreSpeed server measured against, such as speedtest.cesnet.cz. What it measured stays on the device (see speedtest.ts). */
+    host: string
+  }
+}
+
 export type Widget =
   | ClockWidget
   | CountdownWidget
@@ -215,6 +224,7 @@ export type Widget =
   | CurrencyWidget
   | ActivityWidget
   | AttentionWidget
+  | SpeedtestWidget
 
 // Dayboard's philosophy is that the board just works: the layout is responsive, dragging is always available, and the board centers itself in the viewport.
 // The only setting left is the optional greeting name.
