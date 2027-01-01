@@ -21,7 +21,7 @@ import {
   isKnownTimeZone,
   resolveCountdown
 } from "~/lib/time"
-import { dateRows, STANDARD_CARD_DATES } from "~/lib/dates"
+import { dateRows, STANDARD_CARD_DATES, type DateRow } from "~/lib/dates"
 import type {
   DatesWidget,
   HabitWidget,
@@ -240,13 +240,13 @@ const QuoteField = ({
   )
 }
 
-const DatesBody = ({ item, now }: { item: DatesWidget; now: Date }) => {
-  const rows = dateRows(item.settings.dates, now)
-
+const DatesBody = ({ item, rows }: { item: DatesWidget; rows: DateRow[] }) => {
   if (rows.length === 0) {
     return (
       <p className="quote-text quote-text--empty">
-        Edit this card to add the dates you’re counting to.
+        {item.settings.dates.length > 0
+          ? "Nothing coming up. Dates that have passed are hidden."
+          : "Edit this card to add the dates you’re counting to."}
       </p>
     )
   }
@@ -792,7 +792,9 @@ export const BoardRow = forwardRef<HTMLElement, BoardRowProps>(function BoardRow
 
   if (item.kind === "dates") {
     // Like a todo list, the rows are the whole card, so they take the room a detail line would.
-    const isTall = item.settings.dates.length > STANDARD_CARD_DATES
+    // The card is as tall as what it shows, so one that hides its past dates goes back to the usual size as they go.
+    const rows = dateRows(item.settings, now)
+    const isTall = rows.length > STANDARD_CARD_DATES
     const datesClassName = [isTall && "board-row--tall", className].filter(Boolean).join(" ")
 
     return (
@@ -802,7 +804,7 @@ export const BoardRow = forwardRef<HTMLElement, BoardRowProps>(function BoardRow
         className={datesClassName}
         ref={ref}
       >
-        <DatesBody item={item} now={now} />
+        <DatesBody item={item} rows={rows} />
       </CardShell>
     )
   }

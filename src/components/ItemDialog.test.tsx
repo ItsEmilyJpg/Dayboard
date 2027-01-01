@@ -236,6 +236,30 @@ describe("ItemDialog", () => {
     expect(saved(onSave).settings.chime).toBe(true)
   })
 
+  it("hides a dates card's past dates from the card, and keeps them in the dialog", () => {
+    const onSave = vi.fn()
+    const dates = [{ id: "a", name: "Dentist", targetAt: new Date(2020, 0, 7, 9).toISOString() }]
+    const datesItem: Widget = {
+      id: "dates-1",
+      kind: "dates",
+      title: "Visits",
+      colorPreset: "slate",
+      settings: { dates }
+    }
+
+    const { rerender } = render(itemDialog({ item: datesItem, onSave }))
+
+    expect(screen.getByRole("switch", { name: "Hide past dates" })).not.toBeChecked()
+    fireEvent.click(screen.getByRole("switch", { name: "Hide past dates" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    expect(saved(onSave).settings).toEqual({ dates, hidePast: true })
+
+    rerender(itemDialog({ isOpen: false, item: null }))
+    rerender(itemDialog({ item: { ...datesItem, settings: { dates, hidePast: true } } }))
+    expect(screen.getByRole("switch", { name: "Hide past dates" })).toBeChecked()
+    expect(screen.getByLabelText("What")).toHaveValue("Dentist")
+  })
+
   it("edits a clock's time zone", () => {
     const onSave = vi.fn()
 

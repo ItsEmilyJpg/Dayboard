@@ -20,7 +20,7 @@ const entry = (name: string, target: Date, extra: Partial<DateEntry> = {}): Date
   ...extra
 })
 
-const row = (target: Date, now = NOW) => dateRows([entry("Dentist", target)], now)[0]!
+const row = (target: Date, now = NOW) => dateRows({ dates: [entry("Dentist", target)] }, now)[0]!
 
 describe("createDateEntry", () => {
   it("starts unnamed at the start of tomorrow, in this device's zone", () => {
@@ -57,12 +57,14 @@ describe("normalizeDates", () => {
 describe("dateRows", () => {
   it("puts what comes next first and what has been last", () => {
     const rows = dateRows(
-      [
-        entry("last week", new Date(2026, 11, 16, 9)),
-        entry("spring", new Date(2027, 2, 25, 20, 15)),
-        entry("yesterday", new Date(2026, 11, 22, 9)),
-        entry("tomorrow", new Date(2026, 11, 24, 9))
-      ],
+      {
+        dates: [
+          entry("last week", new Date(2026, 11, 16, 9)),
+          entry("spring", new Date(2027, 2, 25, 20, 15)),
+          entry("yesterday", new Date(2026, 11, 22, 9)),
+          entry("tomorrow", new Date(2026, 11, 24, 9))
+        ]
+      },
       NOW
     )
 
@@ -112,16 +114,38 @@ describe("dateRows", () => {
       timeZone: "Europe/Prague"
     })
 
-    expect(dateRows([prague], NOW)[0]).toMatchObject({ when: "Jan 7", left: "15 days" })
+    expect(dateRows({ dates: [prague] }, NOW)[0]).toMatchObject({ when: "Jan 7", left: "15 days" })
     expect(localTargetAt(prague)).toBe(new Date(2027, 0, 7).toISOString())
   })
 
   it("says so when a target can't be read, and puts it last", () => {
     const rows = dateRows(
-      [{ id: "bad", name: "Bad", targetAt: "soon" }, entry("past", new Date(2020, 0, 1))],
+      {
+        dates: [{ id: "bad", name: "Bad", targetAt: "soon" }, entry("past", new Date(2020, 0, 1))]
+      },
       NOW
     )
 
     expect(rows.at(-1)).toMatchObject({ name: "Bad", left: "Invalid date", when: "" })
+  })
+
+  it("leaves out what has passed when the card hides it, and nothing that hasn't", () => {
+    const rows = dateRows(
+      {
+        hidePast: true,
+        dates: [
+          entry("yesterday", new Date(2026, 11, 22)),
+          entry("an hour ago", new Date(2026, 11, 23, 11, 16)),
+          // Starting this very minute reads "Now", and a date with no time lasts until midnight.
+          entry("now", NOW),
+          entry("today", new Date(2026, 11, 23)),
+          entry("tomorrow", new Date(2026, 11, 24, 9)),
+          { id: "bad", name: "bad", targetAt: "soon" }
+        ]
+      },
+      NOW
+    )
+
+    expect(rows.map(({ name }) => name)).toEqual(["today", "now", "tomorrow", "bad"])
   })
 })

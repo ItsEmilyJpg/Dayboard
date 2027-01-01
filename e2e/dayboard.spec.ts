@@ -1668,6 +1668,67 @@ test("a dates card past four dates is two rows tall, and shows a full list whole
   }
 })
 
+test("a dates card can hide what has passed, and gets it back from its dialog", async ({
+  page,
+  extensionId
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T11:16:00Z"))
+  await openNewTab(page, extensionId)
+
+  await page.getByRole("button", { name: "Add widget" }).click()
+  await page.getByRole("button", { name: "Add dates" }).click()
+  const dialog = page.getByRole("dialog", { name: "Add dates" })
+  await dialog.getByLabel("Name").fill("Reminders")
+
+  for (let number = 1; number <= 5; number += 1) {
+    if (number > 1) {
+      await dialog.getByRole("button", { name: "Add another" }).click()
+    }
+
+    const row = dialog.getByRole("group", { name: `Date ${number}` })
+    await row.getByLabel("What").fill(`Reminder ${number}`)
+    // The first is this morning's, and the rest are still to come.
+    await row.getByLabel("When").fill(`2026-12-${22 + number}T09:00`)
+  }
+
+  await dialog.getByRole("button", { name: "Save dates" }).click()
+  await dialog.waitFor({ state: "hidden" })
+
+  const card = cardByTitle(page, "Reminders")
+  const names = card.locator(".dates-entry__name")
+  await expect(names).toHaveCount(5)
+  await expect(card).toHaveCSS("height", "508px")
+
+  const editor = page.getByRole("dialog", { name: "Edit dates" })
+  const setHidden = async (hidden: boolean) => {
+    await openWidgetMenu(page, "Reminders")
+    await page.getByRole("menuitem", { name: /^Edit/ }).click()
+    // The list in the dialog is whole either way.
+    await expect(editor.getByLabel("What")).toHaveCount(5)
+    await editor.getByText("Hide past dates").click()
+    await expect(editor.getByRole("switch", { name: "Hide past dates" })).toBeChecked({
+      checked: hidden
+    })
+    await editor.getByRole("button", { name: "Save changes" }).click()
+    await editor.waitFor({ state: "hidden" })
+  }
+
+  await setHidden(true)
+  await page.reload()
+  await expect(names).toHaveText(["Reminder 2", "Reminder 3", "Reminder 4", "Reminder 5"])
+  // Four rows fit a card of the usual size again.
+  await expect(card).toHaveCSS("height", "240px")
+
+  // With everything behind it, the card says why it is empty.
+  await page.clock.setFixedTime(new Date("2026-12-31T11:16:00Z"))
+  await page.reload()
+  await expect(names).toHaveCount(0)
+  await expect(card).toContainText("Nothing coming up. Dates that have passed are hidden.")
+
+  await setHidden(false)
+  await expect(names).toHaveCount(5)
+})
+
 test("a dates card is split in two by duplicating it", async ({ page, extensionId }) => {
   await page.clock.setFixedTime(new Date("2026-12-23T11:16:00Z"))
   await openNewTab(page, extensionId)

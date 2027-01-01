@@ -87,6 +87,8 @@ export interface DatesWidget extends WidgetBase {
   settings: {
     /** A few named countdowns, in the order they were written; the card sorts them by what comes next. */
     dates: DateEntry[]
+    /** Leaves a date off the card once it has passed. It stays in the list, which the dialog shows whole. */
+    hidePast?: boolean | undefined
   }
 }
 
