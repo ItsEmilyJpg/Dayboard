@@ -133,7 +133,12 @@ const normalizeWidgetSettings = (
     case "countdown":
       return normalizeCountdown(settings)
     case "dates":
-      return { ...settings, dates: normalizeDates(settings["dates"]) }
+      return {
+        ...settings,
+        dates: normalizeDates(settings["dates"]),
+        // Read back only where it was set, like a timer's chime, so a card without it is written exactly as before.
+        ...(settings["hidePast"] !== undefined ? { hidePast: settings["hidePast"] === true } : {})
+      }
     case "note":
       return { ...settings, text: text(settings["text"]) }
     case "quote":

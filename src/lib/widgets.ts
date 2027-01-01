@@ -279,7 +279,7 @@ const dialogSettings = (draft: Widget): Partial<Widget["settings"]> => {
         timeZone: draft.settings.timeZone
       }
     case "dates":
-      return { dates: draft.settings.dates }
+      return { dates: draft.settings.dates, hidePast: draft.settings.hidePast }
     case "quote":
       return { quotes: draft.settings.quotes, rotation: draft.settings.rotation }
     case "timer":

@@ -358,7 +358,7 @@ describe("applyDialogEdit", () => {
     expect(applyDialogEdit(speed, { ...speed, settings }).settings).toEqual(settings)
   })
 
-  it("takes the rows of a dates card", () => {
+  it("takes the rows of a dates card, and whether it hides the past ones", () => {
     const visits: Widget = {
       id: "visits",
       kind: "dates",
@@ -369,6 +369,9 @@ describe("applyDialogEdit", () => {
     const dates = [{ id: "a", name: "Dentist", targetAt: "2027-01-07T14:30:00.000Z" }]
 
     expect(applyDialogEdit(visits, { ...visits, settings: { dates } }).settings).toEqual({ dates })
+    expect(
+      applyDialogEdit(visits, { ...visits, settings: { dates, hidePast: true } }).settings
+    ).toEqual({ dates, hidePast: true })
   })
 
   it("leaves a timer that finished behind the dialog finished when its length didn't change", () => {

@@ -16,7 +16,7 @@ Add the widgets you want, edit them in place, drag to rearrange them, and duplic
 
 - **Clock**: the current time in any time zone, in your system's 12- or 24-hour format.
 - **Countdown**: the time left until a date, written in plain language (for example, "5 days, 3 hours from now"). Give one a start date and it fills a progress bar instead. They can repeat hourly, daily, weekly, monthly, or yearly.
-- **Dates**: up to twelve countdowns on one card, each with its own name, such as the next visit to each doctor. Whatever comes next is on top, and past four the card grows to two rows tall.
+- **Dates**: up to twelve countdowns on one card, each with its own name, such as the next visit to each doctor. Whatever comes next is on top, and past four the card grows to two rows tall. A card can hide the dates that have passed.
 - **Timer**: counts down from a duration you set, with an optional chime when it reaches zero.
 - **Stopwatch**: counts up, with start, pause, and reset.
 - **Note**: a short sticky note.

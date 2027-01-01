@@ -492,6 +492,30 @@ export const ItemDialog = ({ isOpen, item, mode, error, onClose, onSave }: ItemD
                   The card puts whichever comes next on top. Leave a time at midnight to count to
                   the day itself.
                 </p>
+
+                <div className="option-row">
+                  <div className="option-row__text">
+                    <label className="option-row__label" htmlFor="item-dates-hide-past">
+                      Hide past dates
+                    </label>
+                    <span className="option-row__hint">
+                      Once a date has passed, it leaves the card and stays in this list.
+                    </span>
+                  </div>
+                  <label className="switch">
+                    <input
+                      checked={draft.settings.hidePast ?? false}
+                      className="switch__input"
+                      id="item-dates-hide-past"
+                      onChange={(event) =>
+                        patchSettings("dates", { hidePast: event.currentTarget.checked })
+                      }
+                      role="switch"
+                      type="checkbox"
+                    />
+                    <span aria-hidden="true" className="switch__track" />
+                  </label>
+                </div>
               </>
             ) : null}
 

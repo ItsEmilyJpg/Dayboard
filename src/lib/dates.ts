@@ -7,7 +7,7 @@ import {
   isDateCountdown,
   localizeCountdown
 } from "./time"
-import type { CountdownWidget } from "./types"
+import type { CountdownWidget, DatesWidget } from "./types"
 
 // Helpers for the dates widget: a few named countdowns sharing one card, such as the next visit to each doctor.
 
@@ -134,9 +134,12 @@ const describeWhen = (
 }
 
 // The card's rows in the order they matter: what is coming, soonest first, then what has been, latest first.
-// The stored list keeps the order it was written in; only the card sorts.
-export const dateRows = (entries: DateEntry[], now: Date): DateRow[] => {
-  const rows = entries.map((entry) => {
+// The stored list keeps the order it was written in; only the card sorts, and only the card leaves out what has passed when it is asked to.
+export const dateRows = (
+  { dates, hidePast = false }: DatesWidget["settings"],
+  now: Date
+): DateRow[] => {
+  const rows = dates.map((entry) => {
     const countdown = toCountdown(entry)
     const target = new Date(countdown.settings.targetAt)
     const time = target.getTime()
@@ -174,13 +177,17 @@ export const dateRows = (entries: DateEntry[], now: Date): DateRow[] => {
     }
   })
 
-  return rows
-    .sort((a, b) =>
-      a.row.isPast !== b.row.isPast
-        ? Number(a.row.isPast) - Number(b.row.isPast)
-        : a.row.isPast
-          ? b.time - a.time
-          : a.time - b.time
-    )
-    .map(({ row }) => row)
+  return (
+    rows
+      // A target that can't be read hasn't happened, and hidden it would never be put right.
+      .filter(({ row, time }) => !(hidePast && row.isPast && Number.isFinite(time)))
+      .sort((a, b) =>
+        a.row.isPast !== b.row.isPast
+          ? Number(a.row.isPast) - Number(b.row.isPast)
+          : a.row.isPast
+            ? b.time - a.time
+            : a.time - b.time
+      )
+      .map(({ row }) => row)
+  )
 }
