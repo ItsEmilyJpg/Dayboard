@@ -9,6 +9,7 @@ import {
   readLastResult,
   runSpeedtest,
   speedtestHost,
+  watchLastResult,
   workerSettings,
   writeLastResult,
   type SpeedtestReading,
@@ -192,6 +193,32 @@ describe("the last result", () => {
 
     expect(readLastResult("speed.example.com")).toEqual(result)
     expect(readLastResult("other.example.com")).toBeNull()
+  })
+
+  it("reaches everyone watching that server, from this tab and from another", () => {
+    const seen: (SpeedtestResult | null)[] = []
+    const stop = watchLastResult("speed.example.com", (next) => seen.push(next))
+
+    writeLastResult("other.example.com", result)
+    writeLastResult("speed.example.com", result)
+    expect(seen).toEqual([result])
+
+    // Another tab's write is already in localStorage by the time its event arrives here.
+    const newer = { ...result, download: 900 }
+    const key = "dayboard-speedtest:speed.example.com"
+    localStorage.setItem(key, JSON.stringify(newer))
+    window.dispatchEvent(new StorageEvent("storage", { key: "dayboard-hidden" }))
+    window.dispatchEvent(new StorageEvent("storage", { key }))
+    expect(seen).toEqual([result, newer])
+
+    localStorage.clear()
+    window.dispatchEvent(new StorageEvent("storage", { key: null }))
+    expect(seen).toEqual([result, newer, null])
+
+    stop()
+    writeLastResult("speed.example.com", result)
+    window.dispatchEvent(new StorageEvent("storage", { key }))
+    expect(seen).toHaveLength(3)
   })
 
   it("reads anything that isn't one as none", () => {

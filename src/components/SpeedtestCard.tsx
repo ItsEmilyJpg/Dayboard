@@ -11,9 +11,11 @@ import {
   NO_READING,
   readLastResult,
   runSpeedtest,
+  watchLastResult,
   writeLastResult,
   type SpeedtestNumbers,
-  type SpeedtestReading
+  type SpeedtestReading,
+  type SpeedtestResult
 } from "~/lib/speedtest"
 import type { SpeedtestWidget } from "~/lib/types"
 
@@ -66,8 +68,11 @@ export const SpeedtestCard = ({
   const [last, setLast] = useState(() => readLastResult(host))
   const [reading, setReading] = useState<SpeedtestReading | null>(null)
   const [error, setError] = useState("")
-  const [finished, setFinished] = useState(false)
+  // The result of this card's own run, which it reads out; one measured by another card is only shown.
+  const [finished, setFinished] = useState<SpeedtestResult | null>(null)
   const running = useRef<AbortController | null>(null)
+
+  useEffect(() => watchLastResult(host, setLast), [host])
 
   // A card that leaves the board (archived, deleted, or hidden with the rest) takes its test with it.
   useEffect(() => () => running.current?.abort(), [])
@@ -76,14 +81,13 @@ export const SpeedtestCard = ({
     const controller = new AbortController()
     running.current = controller
     setError("")
-    setFinished(false)
+    setFinished(null)
     setReading(NO_READING)
 
     try {
       const result = await runSpeedtest(host, { signal: controller.signal, onReading: setReading })
       writeLastResult(host, result)
-      setLast(result)
-      setFinished(true)
+      setFinished(result)
     } catch (problem) {
       if (!controller.signal.aborted) {
         setError(problem instanceof Error ? problem.message : "The test was cut short. Try again.")
@@ -151,8 +155,8 @@ export const SpeedtestCard = ({
       <span className="sr-only" role="status">
         {reading
           ? `Measuring ${reading.phase}`
-          : finished && last
-            ? `Download ${formatSpeed(last.download)} Mbps, upload ${formatSpeed(last.upload)} Mbps`
+          : finished
+            ? `Download ${formatSpeed(finished.download)} Mbps, upload ${formatSpeed(finished.upload)} Mbps`
             : ""}
       </span>
     </CardShell>

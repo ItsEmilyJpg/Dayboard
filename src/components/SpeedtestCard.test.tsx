@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { BoardRow } from "./BoardRow"
@@ -118,6 +118,33 @@ describe("the speed test card", () => {
     expect(render(<BoardRow item={widget} now={new Date()} />).container).toHaveTextContent(
       "121 Mbps"
     )
+  })
+
+  it("shows a result on every card that names the same server", async () => {
+    render(
+      <>
+        <BoardRow item={widget} now={new Date()} />
+        <BoardRow item={{ ...widget, id: "copy", title: "Copy" }} now={new Date()} />
+      </>
+    )
+    const [own, copy] = screen.getAllByRole("article")
+    fireEvent.click(within(own!).getByRole("button", { name: "Start" }))
+
+    await report({
+      testState: 4,
+      pingStatus: "9.00",
+      jitterStatus: "0.50",
+      dlStatus: "121.00",
+      dlProgress: 1,
+      ulStatus: "30.50",
+      ulProgress: 1
+    })
+
+    expect(own).toHaveTextContent("121 Mbps")
+    expect(copy).toHaveTextContent("121 Mbps")
+    // Only the card that was asked to measure reads its result out.
+    expect(within(own!).getByRole("status")).toHaveTextContent("Download 121 Mbps")
+    expect(within(copy!).getByRole("status")).toBeEmptyDOMElement()
   })
 
   it("goes back to the last result when a run is stopped or fails", async () => {

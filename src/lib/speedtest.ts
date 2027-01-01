@@ -243,11 +243,37 @@ export const readLastResult = (host: string): SpeedtestResult | null => {
   }
 }
 
+type ResultListener = (result: SpeedtestResult | null) => void
+
+const listeners = new Map<string, Set<ResultListener>>()
+
 export const writeLastResult = (host: string, result: SpeedtestResult) => {
   try {
     localStorage.setItem(RESULT_PREFIX + host, JSON.stringify(result))
   } catch {
-    // Without localStorage the card still shows this result, and the next tab starts without one.
+    // Without localStorage the cards on this page still show this result, and the next tab starts without one.
+  }
+
+  listeners.get(host)?.forEach((listener) => listener(result))
+}
+
+// Every card on a server shows its latest result, whichever of them, or of the board tabs open on this device, measured it.
+// The storage event only reaches the tabs that did not make the change, so the page that did is told directly; a cleared localStorage reports no key at all.
+export const watchLastResult = (host: string, listener: ResultListener): (() => void) => {
+  const watching = listeners.get(host) ?? new Set()
+  listeners.set(host, watching.add(listener))
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === RESULT_PREFIX + host || event.key === null) {
+      listener(readLastResult(host))
+    }
+  }
+
+  window.addEventListener("storage", handleStorage)
+
+  return () => {
+    watching.delete(listener)
+    window.removeEventListener("storage", handleStorage)
   }
 }
 
